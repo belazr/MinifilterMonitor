@@ -3,6 +3,8 @@
 #include <Windows.h>
 #include <winternl.h>
 
+#include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace mimo {
@@ -15,7 +17,7 @@ namespace mimo {
             NTSTATUS expectedStatus;
         };
 
-        bool Run(std::wstring_view directory);
+        bool Run(std::wstring_view directory, std::optional<uint32_t> stressSeconds);
 
     }
 

@@ -3,6 +3,8 @@
 #include <Windows.h>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <cwctype>
 #include <ios>
@@ -30,8 +32,29 @@ namespace {
     }
 
 
+    std::optional<uint32_t> ParseSeconds(std::wstring_view arg) {
+        constexpr size_t MAX_DIGIT_COUNT = 9u;
+
+        if (arg.empty() || arg.size() > MAX_DIGIT_COUNT) return std::nullopt;
+
+        uint32_t seconds = 0u;
+
+        for (const wchar_t digit : arg) {
+
+            if (digit < L'0' || digit > L'9') return std::nullopt;
+
+            seconds = seconds * 10u + static_cast<uint32_t>(digit - L'0');
+        }
+
+        if (!seconds) return std::nullopt;
+
+        return seconds;
+    }
+
+
     struct Parameters {
         std::optional<std::wstring> directory;
+        std::optional<uint32_t> stressSeconds;
         bool help = false;
     };
 
@@ -62,6 +85,20 @@ namespace {
                 continue;
             }
 
+            if (IsSameName(arg, L"/s")) {
+
+                if (parameters.stressSeconds.has_value()) return std::nullopt;
+
+                if (i + 1 >= argc) return std::nullopt;
+
+                i++;
+                parameters.stressSeconds = ParseSeconds(argv[i]);
+
+                if (!parameters.stressSeconds.has_value()) return std::nullopt;
+
+                continue;
+            }
+
             return std::nullopt;
         }
 
@@ -71,16 +108,17 @@ namespace {
 
     bool ValidateParameters(const Parameters& parameters) {
 
-        if (parameters.help) return !parameters.directory.has_value();
+        if (parameters.help) return !parameters.directory.has_value() && !parameters.stressSeconds.has_value();
 
         return parameters.directory.has_value() && !parameters.directory->empty();
     }
 
 
     void PrintUsage(std::ostream& stream) {
-        stream << "Usage: MiniMonTest /d <directory>\n";
+        stream << "Usage: MiniMonTest /d <directory> [/s <seconds>]\n";
         stream << "       MiniMonTest /?\n";
         stream << "    /d <directory> runs the file operations in a work directory inside <directory>\n";
+        stream << "    /s <seconds>   runs a stress test of the filter instead, query information requests for <seconds>\n";
         stream << "    /?             prints this usage\n";
 
         return;
@@ -104,5 +142,5 @@ int wmain(int argc, wchar_t* argv[]) {
         return EXIT_SUCCESS;
     }
 
-    return test::Run(*parameters->directory) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return test::Run(*parameters->directory, parameters->stressSeconds) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

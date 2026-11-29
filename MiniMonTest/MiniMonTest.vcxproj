@@ -37,6 +37,7 @@
     <ClCompile Include="src\test\operations\security.cpp" />
     <ClCompile Include="src\test\operations\volume.cpp" />
     <ClCompile Include="src\test\report.cpp" />
+    <ClCompile Include="src\test\stress.cpp" />
     <ClCompile Include="src\test\target.cpp" />
     <ClCompile Include="src\text.cpp" />
   </ItemGroup>
@@ -61,6 +62,7 @@
     <ClInclude Include="src\test\operations\volume.h" />
     <ClInclude Include="src\test\buffer.h" />
     <ClInclude Include="src\test\report.h" />
+    <ClInclude Include="src\test\stress.h" />
     <ClInclude Include="src\test\target.h" />
     <ClInclude Include="src\text.h" />
   </ItemGroup>

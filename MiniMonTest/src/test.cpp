@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include "test\operations.h"
+#include "test\stress.h"
 
 #include "error.h"
 #include "handle.h"
@@ -129,7 +130,7 @@ namespace mimo {
 
     namespace test {
 
-        bool Run(std::wstring_view directory) {
+        bool Run(std::wstring_view directory, std::optional<uint32_t> stressSeconds) {
 
             if (!RemoveVolumePrivilege()) return false;
 
@@ -142,7 +143,7 @@ namespace mimo {
             if (!workDirectory.has_value()) return false;
 
             const std::wstring ntDirectory = std::format(L"\\??\\{}", std::wstring_view{ *workDirectory }.substr(EXTENDED_PREFIX.size()));
-            const bool succeeded = operations::Run(ntDirectory);
+            const bool succeeded = stressSeconds.has_value() ? stress::Run(ntDirectory, *stressSeconds) : operations::Run(ntDirectory);
             const bool removed = RemoveWorkDirectory(*workDirectory);
 
             return succeeded && removed;
