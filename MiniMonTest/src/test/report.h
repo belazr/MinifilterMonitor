@@ -16,7 +16,7 @@ namespace mimo {
         public:
             void Count(NTSTATUS expectedStatus, std::optional<NTSTATUS> returnedStatus);
 
-            void Print(const Description& description, std::optional<NTSTATUS> returnedStatus);
+            void Print(const Description& description, std::optional<NTSTATUS> status);
 
             void PrintSummary() const;
 

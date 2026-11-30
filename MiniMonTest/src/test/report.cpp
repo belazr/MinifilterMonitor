@@ -33,17 +33,17 @@ namespace mimo {
         }
 
 
-        void Report::Print(const Description& description, std::optional<NTSTATUS> returnedStatus) {
-            this->Count(description.expectedStatus, returnedStatus);
+        void Report::Print(const Description& description, std::optional<NTSTATUS> status) {
+            this->Count(description.expectedStatus, status);
             const std::string name = text::ConvertToUtf8(description.name);
 
-            if (!returnedStatus.has_value()) {
+            if (!status.has_value()) {
                 std::cout << std::format("{} {}: not executed, expected 0x{:08X}\n", description.major, name, static_cast<uint32_t>(description.expectedStatus));
 
                 return;
             }
 
-            std::cout << std::format("{} {}: status 0x{:08X}, expected 0x{:08X}\n", description.major, name, static_cast<uint32_t>(*returnedStatus), static_cast<uint32_t>(description.expectedStatus));
+            std::cout << std::format("{} {}: status 0x{:08X}, expected 0x{:08X}\n", description.major, name, static_cast<uint32_t>(*status), static_cast<uint32_t>(description.expectedStatus));
 
             return;
         }
