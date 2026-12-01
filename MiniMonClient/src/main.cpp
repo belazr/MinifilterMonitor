@@ -316,7 +316,7 @@ namespace {
         Counter& counter
     ) {
         constexpr size_t RECORD_COUNT = 1000u;
-        constexpr std::chrono::milliseconds POLL_INTERVAL{ 200 };
+        constexpr std::chrono::milliseconds POLL_INTERVAL{ 50 };
         std::vector<protocol::Record> records(RECORD_COUNT);
         HRESULT hRes = S_OK;
         size_t totalDroppedCount = 0u;
