@@ -191,6 +191,53 @@ namespace {
         return;
     }
 
+
+    // STATUS_INVALID_USER_BUFFER is expected because the buffer NtSetEaFile gets is reserved by VirtualAlloc and never committed, so every read of it faults
+    constexpr test::Description SET_RESERVED_DESCRIPTIONS[]{
+        { SET_MAJOR, L"set-ea-reserved", STATUS_INVALID_USER_BUFFER },
+    };
+
+    std::optional<NTSTATUS> SetReserved(const test::Target& target) {
+        constexpr size_t SIZE = 24u;
+        void* const pBuffer = VirtualAlloc(nullptr, SIZE, MEM_RESERVE, PAGE_NOACCESS);
+
+        if (!pBuffer) {
+            const DWORD lastError = GetLastError();
+            std::cerr << "Failed to reserve the EA buffer\n";
+            error::Display(lastError);
+
+            return std::nullopt;
+        }
+
+        IO_STATUS_BLOCK ioStatus{};
+        const NTSTATUS status = NtSetEaFile(target.Get(), &ioStatus, pBuffer, static_cast<ULONG>(SIZE));
+        VirtualFree(pBuffer, 0u, MEM_RELEASE);
+
+        return status;
+    }
+
+
+    void RunSetReservedOperations(std::wstring_view ntDirectory, test::Report& report) {
+
+        for (const test::Description& description : SET_RESERVED_DESCRIPTIONS) {
+            test::Target target{ ntDirectory, description.name };
+            const NTSTATUS createStatus = target.Create(FILE_WRITE_EA);
+
+            if (!NT_SUCCESS(createStatus)) {
+                std::cerr << "Failed to create the target file\n";
+                error::Display(RtlNtStatusToDosError(createStatus));
+                report.Print(description, std::nullopt);
+
+                continue;
+            }
+
+            const std::optional<NTSTATUS> setStatus = SetReserved(target);
+            report.Print(description, setStatus);
+        }
+
+        return;
+    }
+
 }
 
 namespace mimo {
@@ -204,6 +251,7 @@ namespace mimo {
                 void Run(std::wstring_view ntDirectory, Report& report) {
                     RunQueryOperations(ntDirectory, report);
                     RunSetOperations(ntDirectory, report);
+                    RunSetReservedOperations(ntDirectory, report);
 
                     return;
                 }
