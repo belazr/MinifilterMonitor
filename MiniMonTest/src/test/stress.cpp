@@ -3,9 +3,6 @@
 #include "report.h"
 #include "target.h"
 
-#include "..\error.h"
-#include "..\test.h"
-
 #include "..\..\..\inc\kernel.h"
 
 #include <Windows.h>
@@ -15,9 +12,12 @@
 
 #include <chrono>
 #include <cstdint>
-#include <iostream>
+#include <format>
+#include <future>
 #include <optional>
 #include <string_view>
+#include <thread>
+#include <vector>
 
 extern "C" NTSYSAPI NTSTATUS NTAPI NtQueryInformationFile(
     HANDLE hFile,
@@ -31,15 +31,40 @@ using namespace mimo;
 
 namespace {
 
-    constexpr std::string_view MAJOR = "Query information";
-
-    constexpr test::Description DESCRIPTION{ MAJOR, L"stress-query-info-basic", STATUS_SUCCESS };
-
     NTSTATUS Query(const test::Target& target) {
         FILE_BASIC_INFO basic{};
         IO_STATUS_BLOCK ioStatus{};
 
         return NtQueryInformationFile(target.Get(), &ioStatus, &basic, static_cast<ULONG>(sizeof(basic)), static_cast<ULONG>(kernel::FileBasicInformation));
+    }
+
+
+    constexpr std::wstring_view NAME   = L"stress-query-info-basic";
+    constexpr NTSTATUS EXPECTED_STATUS = STATUS_SUCCESS;
+
+    test::Report RepeatQuery(
+        std::wstring_view ntDirectory,
+        uint32_t index,
+        uint32_t seconds
+    ) {
+        test::Report report;
+        test::Target target{ ntDirectory, std::format(L"{}-{}", NAME, index) };
+        const NTSTATUS createStatus = target.Create(FILE_GENERIC_READ);
+
+        if (!NT_SUCCESS(createStatus)) {
+            report.Count(EXPECTED_STATUS, std::nullopt);
+
+            return report;
+        }
+
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + std::chrono::seconds{ seconds };
+
+        while (std::chrono::steady_clock::now() < end) {
+            const NTSTATUS queryStatus = Query(target);
+            report.Count(EXPECTED_STATUS, queryStatus);
+        }
+
+        return report;
     }
 
 }
@@ -51,24 +76,18 @@ namespace mimo {
         namespace stress {
 
             bool Run(std::wstring_view ntDirectory, uint32_t seconds) {
-                Report report;
-                Target target{ ntDirectory, DESCRIPTION.name };
-                const NTSTATUS createStatus = target.Create(FILE_GENERIC_READ);
+                const uint32_t processorCount = std::thread::hardware_concurrency();
+                const uint32_t workerCount = processorCount > 1u ? processorCount - 1u : 1u;
+                std::vector<std::future<Report>> workers;
 
-                if (!NT_SUCCESS(createStatus)) {
-                    std::cerr << "Failed to create the target file\n";
-                    error::Display(RtlNtStatusToDosError(createStatus));
-                    report.Print(DESCRIPTION, std::nullopt);
-                    report.PrintSummary();
-
-                    return false;
+                for (uint32_t i = 1u; i <= workerCount; i++) {
+                    workers.push_back(std::async(std::launch::async, [ntDirectory, i, seconds]() noexcept { return RepeatQuery(ntDirectory, i, seconds); }));
                 }
 
-                const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + std::chrono::seconds{ seconds };
+                Report report;
 
-                while (std::chrono::steady_clock::now() < end) {
-                    const NTSTATUS queryStatus = Query(target);
-                    report.Count(DESCRIPTION.expectedStatus, queryStatus);
+                for (std::future<Report>& worker : workers) {
+                    report.Merge(worker.get());
                 }
 
                 report.PrintSummary();

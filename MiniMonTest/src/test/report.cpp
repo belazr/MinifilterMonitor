@@ -33,6 +33,15 @@ namespace mimo {
         }
 
 
+        void Report::Merge(const Report& other) {
+            this->operations += other.operations;
+            this->notExecuted += other.notExecuted;
+            this->unexpected += other.unexpected;
+
+            return;
+        }
+
+
         void Report::Print(const Description& description, std::optional<NTSTATUS> status) {
             this->Count(description.expectedStatus, status);
             const std::string name = text::ConvertToUtf8(description.name);
