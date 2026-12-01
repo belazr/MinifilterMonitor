@@ -1,6 +1,7 @@
 #include "create.h"
 
 #include "..\report.h"
+#include "..\target.h"
 
 #include "..\..\error.h"
 #include "..\..\handle.h"
@@ -97,6 +98,7 @@ namespace {
     NTSTATUS Create(
         std::wstring_view path,
         uint32_t disposition,
+        uint32_t options,
         std::span<const std::byte> eaData,
         NtHandle& file
     ) {
@@ -114,7 +116,46 @@ namespace {
         std::vector<std::byte> buffer(eaData.begin(), eaData.end());
         IO_STATUS_BLOCK ioStatus{};
 
-        return NtCreateFile(file.Put(), DESIRED_ACCESS, &objectAttributes, &ioStatus, nullptr, FILE_ATTRIBUTE_NORMAL, SHARE_ALL, static_cast<ULONG>(disposition), FILE_NON_DIRECTORY_FILE, buffer.data(), static_cast<ULONG>(buffer.size()));
+        return NtCreateFile(file.Put(), DESIRED_ACCESS, &objectAttributes, &ioStatus, nullptr, FILE_ATTRIBUTE_NORMAL, SHARE_ALL, static_cast<ULONG>(disposition), static_cast<ULONG>(options), buffer.data(), static_cast<ULONG>(buffer.size()));
+    }
+
+
+    // STATUS_OBJECT_NAME_NOT_FOUND is expected because the target is a mount point to a missing directory
+    // the record under test is the first create, which NTFS completes with STATUS_REPARSE
+    constexpr test::Description REPARSE_DESCRIPTIONS[]{
+        { MAJOR, L"create-reparse", STATUS_OBJECT_NAME_NOT_FOUND },
+    };
+
+    void RunReparseOperations(std::wstring_view ntDirectory, test::Report& report) {
+
+        for (const test::Description& description : REPARSE_DESCRIPTIONS) {
+            test::Target target{ ntDirectory, description.name };
+            const NTSTATUS createStatus = target.Create(FILE_GENERIC_WRITE, false, true);
+
+            if (!NT_SUCCESS(createStatus)) {
+                std::cerr << "Failed to create the target directory\n";
+                error::Display(RtlNtStatusToDosError(createStatus));
+                report.Print(description, std::nullopt);
+
+                continue;
+            }
+
+            const NTSTATUS mountPointStatus = target.SetMountPoint();
+
+            if (!NT_SUCCESS(mountPointStatus)) {
+                std::cerr << "Failed to set the target directory mount point\n";
+                error::Display(RtlNtStatusToDosError(mountPointStatus));
+                report.Print(description, std::nullopt);
+
+                continue;
+            }
+
+            NtHandle file;
+            const NTSTATUS openStatus = Create(target.GetPath(), FILE_OPEN, FILE_DIRECTORY_FILE, {}, file);
+            report.Print(description, openStatus);
+        }
+
+        return;
     }
 
 }
@@ -140,7 +181,7 @@ namespace mimo {
                         }
 
                         NtHandle file;
-                        const NTSTATUS status = Create(path, operation.disposition, eaData, file);
+                        const NTSTATUS status = Create(path, operation.disposition, FILE_NON_DIRECTORY_FILE, eaData, file);
 
                         const bool reverted = !operation.impersonating || StopImpersonation();
                         report.Print(operation.description, status);
@@ -148,6 +189,8 @@ namespace mimo {
                         if (!reverted) return false;
 
                     }
+
+                    RunReparseOperations(ntDirectory, report);
 
                     return true;
                 }

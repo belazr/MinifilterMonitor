@@ -26,6 +26,8 @@ namespace mimo {
                 bool directory = false
             );
 
+            NTSTATUS SetMountPoint() const;
+
             HANDLE Get() const;
 
             std::wstring_view GetPath() const;
