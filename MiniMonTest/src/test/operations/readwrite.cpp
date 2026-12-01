@@ -6,6 +6,8 @@
 #include "..\..\error.h"
 #include "..\..\test.h"
 
+#include "..\..\..\..\inc\kernel.h"
+
 #include <Windows.h>
 #undef WIN32_NO_STATUS
 #include <ntstatus.h>
@@ -66,9 +68,15 @@ namespace {
 
     constexpr std::byte FILL{ 0x4D };
 
-    NTSTATUS Write(const test::Target& target, std::span<const std::byte> fileData) {
+    NTSTATUS Write(
+        const test::Target& target,
+        std::span<const std::byte> fileData,
+        int64_t offset
+    ) {
         std::vector<std::byte> buffer(fileData.begin(), fileData.end());
         LARGE_INTEGER byteOffset{};
+        byteOffset.QuadPart = offset;
+
         IO_STATUS_BLOCK ioStatus{};
 
         return NtWriteFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, buffer.data(), static_cast<ULONG>(buffer.size()), &byteOffset, nullptr);
@@ -103,7 +111,7 @@ namespace {
             }
 
             const std::vector<std::byte> fileData(operation.fileSize, FILL);
-            const NTSTATUS writeStatus = Write(target, fileData);
+            const NTSTATUS writeStatus = Write(target, fileData, 0);
 
             if (!NT_SUCCESS(writeStatus)) {
                 std::cerr << "Failed to write the target file\n";
@@ -125,13 +133,15 @@ namespace {
     struct WriteOperation {
         test::Description description;
         uint32_t size;
+        int64_t offset;
     };
 
     constexpr std::string_view WRITE_MAJOR = "Write";
 
     constexpr WriteOperation WRITE_OPERATIONS[]{
-        { { WRITE_MAJOR, L"write",           STATUS_SUCCESS }, 16u },
-        { { WRITE_MAJOR, L"write-oversized", STATUS_SUCCESS }, 64u },
+        { { WRITE_MAJOR, L"write",             STATUS_SUCCESS }, 16u, 0                                 },
+        { { WRITE_MAJOR, L"write-oversized",   STATUS_SUCCESS }, 64u, 0                                 },
+        { { WRITE_MAJOR, L"write-end-of-file", STATUS_SUCCESS }, 16u, kernel::FILE_WRITE_TO_END_OF_FILE },
     };
 
     void RunWriteOperations(std::wstring_view ntDirectory, test::Report& report) {
@@ -149,7 +159,7 @@ namespace {
             }
 
             const std::vector<std::byte> fileData(operation.size, FILL);
-            const NTSTATUS writeStatus = Write(target, fileData);
+            const NTSTATUS writeStatus = Write(target, fileData, operation.offset);
             report.Print(operation.description, writeStatus);
         }
 
