@@ -158,6 +158,48 @@ namespace {
         return;
     }
 
+
+    // create a target with a name long enough so the filter cuts its (512 chars in total)
+    constexpr test::Description LONG_NAME_DESCRIPTIONS[]{
+        { MAJOR, L"create-long-name", STATUS_SUCCESS },
+    };
+
+    void RunLongNameOperations(std::wstring_view ntDirectory, test::Report& report) {
+        constexpr size_t COMPONENT_WCHAR_COUNT = 255u;
+        const std::wstring component(COMPONENT_WCHAR_COUNT, L'x');
+
+        for (const test::Description& description : LONG_NAME_DESCRIPTIONS) {
+            test::Target target{ ntDirectory, description.name };
+            const NTSTATUS createStatus = target.Create(FILE_LIST_DIRECTORY, false, true);
+
+            if (!NT_SUCCESS(createStatus)) {
+                std::cerr << "Failed to create the target directory\n";
+                error::Display(RtlNtStatusToDosError(createStatus));
+                report.Print(description, std::nullopt);
+
+                continue;
+            }
+
+            test::Target parent{ target.GetPath(), component };
+            const NTSTATUS parentStatus = parent.Create(FILE_LIST_DIRECTORY, false, true);
+
+            if (!NT_SUCCESS(parentStatus)) {
+                std::cerr << "Failed to create the parent directory\n";
+                error::Display(RtlNtStatusToDosError(parentStatus));
+                report.Print(description, std::nullopt);
+
+                continue;
+            }
+
+            const std::wstring path = std::format(L"{}\\{}", parent.GetPath(), component);
+            NtHandle file;
+            const NTSTATUS longNameStatus = Create(path, FILE_CREATE, FILE_NON_DIRECTORY_FILE, {}, file);
+            report.Print(description, longNameStatus);
+        }
+
+        return;
+    }
+
 }
 
 namespace mimo {
@@ -191,6 +233,7 @@ namespace mimo {
                     }
 
                     RunReparseOperations(ntDirectory, report);
+                    RunLongNameOperations(ntDirectory, report);
 
                     return true;
                 }
