@@ -48,21 +48,25 @@ namespace {
 
     constexpr uint32_t OUTPUT_BUFFER_SIZE = 1024u;
 
+    constexpr uint32_t UNKNOWN_IN_DIRECT_CODE = CTL_CODE(FILE_DEVICE_FILE_SYSTEM, 4095u, METHOD_IN_DIRECT, FILE_ANY_ACCESS);
+
     constexpr std::string_view MAJOR = "File system control";
 
     constexpr Operation OPERATIONS[]{
-        { { MAJOR, L"filesystem-get-compression",         STATUS_SUCCESS }, FSCTL_GET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-compression",         STATUS_SUCCESS }, FSCTL_SET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-get-ntfs-volume-data",    STATUS_SUCCESS }, FSCTL_GET_NTFS_VOLUME_DATA,    OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-compression",         STATUS_SUCCESS                }, FSCTL_GET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-compression",         STATUS_SUCCESS                }, FSCTL_SET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-ntfs-volume-data",    STATUS_SUCCESS                }, FSCTL_GET_NTFS_VOLUME_DATA,    OUTPUT_BUFFER_SIZE, false },
         // the output size is 0 because NTFS answers FSCTL_SET_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
-        { { MAJOR, L"filesystem-set-reparse-point",       STATUS_SUCCESS }, FSCTL_SET_REPARSE_POINT,       0u,                 true  },
-        { { MAJOR, L"filesystem-get-reparse-point",       STATUS_SUCCESS }, FSCTL_GET_REPARSE_POINT,       OUTPUT_BUFFER_SIZE, true  },
+        { { MAJOR, L"filesystem-set-reparse-point",       STATUS_SUCCESS                }, FSCTL_SET_REPARSE_POINT,       0u,                 true  },
+        { { MAJOR, L"filesystem-get-reparse-point",       STATUS_SUCCESS                }, FSCTL_GET_REPARSE_POINT,       OUTPUT_BUFFER_SIZE, true  },
         // the output size is 0 because NTFS answers FSCTL_DELETE_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
-        { { MAJOR, L"filesystem-delete-reparse-point",    STATUS_SUCCESS }, FSCTL_DELETE_REPARSE_POINT,    0u,                 true  },
-        { { MAJOR, L"filesystem-create-or-get-object-id", STATUS_SUCCESS }, FSCTL_CREATE_OR_GET_OBJECT_ID, OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-sparse",              STATUS_SUCCESS }, FSCTL_SET_SPARSE,              OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-zero-data",           STATUS_SUCCESS }, FSCTL_SET_ZERO_DATA,           OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-query-allocated-ranges",  STATUS_SUCCESS }, FSCTL_QUERY_ALLOCATED_RANGES,  OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-delete-reparse-point",    STATUS_SUCCESS                }, FSCTL_DELETE_REPARSE_POINT,    0u,                 true  },
+        { { MAJOR, L"filesystem-create-or-get-object-id", STATUS_SUCCESS                }, FSCTL_CREATE_OR_GET_OBJECT_ID, OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-sparse",              STATUS_SUCCESS                }, FSCTL_SET_SPARSE,              OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-zero-data",           STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,           OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-query-allocated-ranges",  STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,  OUTPUT_BUFFER_SIZE, false },
+        // the control code is invented because NTFS knows no METHOD_IN_DIRECT control code on a file
+        { { MAJOR, L"filesystem-unknown-in-direct",       STATUS_INVALID_DEVICE_REQUEST }, UNKNOWN_IN_DIRECT_CODE,        16u,                false },
     };
 
     struct REPARSE_DATA_BUFFER {
@@ -112,8 +116,10 @@ namespace {
         std::span<const std::byte> inputData,
         uint32_t outputSize
     ) {
+        // the output buffer is filled with a nonzero byte because a METHOD_IN_DIRECT control code sends it as a second input and zeros would not show that the filter copied it
+        constexpr std::byte OUTPUT_FILL{ 0x6D };
         std::vector<std::byte> inputBuffer(inputData.begin(), inputData.end());
-        std::vector<std::byte> outputBuffer(outputSize);
+        std::vector<std::byte> outputBuffer(outputSize, OUTPUT_FILL);
         IO_STATUS_BLOCK ioStatus{};
 
         return NtFsControlFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, static_cast<ULONG>(fsControlCode), inputBuffer.data(), static_cast<ULONG>(inputBuffer.size()), outputBuffer.data(), static_cast<ULONG>(outputBuffer.size()));
@@ -195,6 +201,13 @@ namespace {
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
                 return test::MakeBuffer(allocatedRange);
+            }
+
+            case UNKNOWN_IN_DIRECT_CODE: {
+                constexpr size_t INPUT_SIZE = 40u;
+                constexpr std::byte FILL{ 0x4D };
+
+                return std::vector<std::byte>(INPUT_SIZE, FILL);
             }
 
         }
