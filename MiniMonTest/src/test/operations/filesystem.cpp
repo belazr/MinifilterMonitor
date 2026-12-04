@@ -53,20 +53,21 @@ namespace {
     constexpr std::string_view MAJOR = "File system control";
 
     constexpr Operation OPERATIONS[]{
-        { { MAJOR, L"filesystem-get-compression",         STATUS_SUCCESS                }, FSCTL_GET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-compression",         STATUS_SUCCESS                }, FSCTL_SET_COMPRESSION,         OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-get-ntfs-volume-data",    STATUS_SUCCESS                }, FSCTL_GET_NTFS_VOLUME_DATA,    OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-compression",               STATUS_SUCCESS                }, FSCTL_GET_COMPRESSION,               OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-compression",               STATUS_SUCCESS                }, FSCTL_SET_COMPRESSION,               OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-ntfs-volume-data",          STATUS_SUCCESS                }, FSCTL_GET_NTFS_VOLUME_DATA,          OUTPUT_BUFFER_SIZE, false },
         // the output size is 0 because NTFS answers FSCTL_SET_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
-        { { MAJOR, L"filesystem-set-reparse-point",       STATUS_SUCCESS                }, FSCTL_SET_REPARSE_POINT,       0u,                 true  },
-        { { MAJOR, L"filesystem-get-reparse-point",       STATUS_SUCCESS                }, FSCTL_GET_REPARSE_POINT,       OUTPUT_BUFFER_SIZE, true  },
+        { { MAJOR, L"filesystem-set-reparse-point",             STATUS_SUCCESS                }, FSCTL_SET_REPARSE_POINT,             0u,                 true  },
+        { { MAJOR, L"filesystem-get-reparse-point",             STATUS_SUCCESS                }, FSCTL_GET_REPARSE_POINT,             OUTPUT_BUFFER_SIZE, true  },
         // the output size is 0 because NTFS answers FSCTL_DELETE_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
-        { { MAJOR, L"filesystem-delete-reparse-point",    STATUS_SUCCESS                }, FSCTL_DELETE_REPARSE_POINT,    0u,                 true  },
-        { { MAJOR, L"filesystem-create-or-get-object-id", STATUS_SUCCESS                }, FSCTL_CREATE_OR_GET_OBJECT_ID, OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-sparse",              STATUS_SUCCESS                }, FSCTL_SET_SPARSE,              OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-zero-data",           STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,           OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-query-allocated-ranges",  STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,  OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-delete-reparse-point",          STATUS_SUCCESS                }, FSCTL_DELETE_REPARSE_POINT,          0u,                 true  },
+        { { MAJOR, L"filesystem-create-or-get-object-id",       STATUS_SUCCESS                }, FSCTL_CREATE_OR_GET_OBJECT_ID,       OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-sparse",                    STATUS_SUCCESS                }, FSCTL_SET_SPARSE,                    OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-set-zero-data",                 STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,                 OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-query-allocated-ranges",        STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,        OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-query-persistent-volume-state", STATUS_SUCCESS                }, FSCTL_QUERY_PERSISTENT_VOLUME_STATE, OUTPUT_BUFFER_SIZE, false },
         // the control code is invented because NTFS knows no METHOD_IN_DIRECT control code on a file
-        { { MAJOR, L"filesystem-unknown-in-direct",       STATUS_INVALID_DEVICE_REQUEST }, UNKNOWN_IN_DIRECT_CODE,        16u,                false },
+        { { MAJOR, L"filesystem-unknown-in-direct",             STATUS_INVALID_DEVICE_REQUEST }, UNKNOWN_IN_DIRECT_CODE,              16u,                false },
     };
 
     struct REPARSE_DATA_BUFFER {
@@ -201,6 +202,15 @@ namespace {
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
                 return test::MakeBuffer(allocatedRange);
+            }
+
+            case FSCTL_QUERY_PERSISTENT_VOLUME_STATE: {
+                constexpr ULONG VERSION = 1u;
+                FILE_FS_PERSISTENT_VOLUME_INFORMATION persistentVolumeState{};
+                persistentVolumeState.FlagMask = PERSISTENT_VOLUME_STATE_SHORT_NAME_CREATION_DISABLED;
+                persistentVolumeState.Version = VERSION;
+
+                return test::MakeBuffer(persistentVolumeState);
             }
 
             case UNKNOWN_IN_DIRECT_CODE: {
