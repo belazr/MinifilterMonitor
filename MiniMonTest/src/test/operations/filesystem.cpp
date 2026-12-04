@@ -65,6 +65,8 @@ namespace {
         { { MAJOR, L"filesystem-set-sparse",                    STATUS_SUCCESS                }, FSCTL_SET_SPARSE,                    OUTPUT_BUFFER_SIZE, false },
         { { MAJOR, L"filesystem-set-zero-data",                 STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,                 OUTPUT_BUFFER_SIZE, false },
         { { MAJOR, L"filesystem-query-allocated-ranges",        STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,        OUTPUT_BUFFER_SIZE, false },
+        // STATUS_ACCESS_DENIED is expected because NTFS refuses FSCTL_FILE_PREFETCH from a user-mode caller
+        { { MAJOR, L"filesystem-file-prefetch",                 STATUS_ACCESS_DENIED          }, FSCTL_FILE_PREFETCH,                 OUTPUT_BUFFER_SIZE, false },
         { { MAJOR, L"filesystem-query-persistent-volume-state", STATUS_SUCCESS                }, FSCTL_QUERY_PERSISTENT_VOLUME_STATE, OUTPUT_BUFFER_SIZE, false },
         // the control code is invented because NTFS knows no METHOD_IN_DIRECT control code on a file
         { { MAJOR, L"filesystem-unknown-in-direct",             STATUS_INVALID_DEVICE_REQUEST }, UNKNOWN_IN_DIRECT_CODE,              16u,                false },
@@ -202,6 +204,17 @@ namespace {
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
                 return test::MakeBuffer(allocatedRange);
+            }
+
+            case FSCTL_FILE_PREFETCH: {
+                constexpr ULONG FILE_ID_COUNT = 1u;
+                constexpr ULONGLONG FILE_ID = 0x4D4Dull;
+                FILE_PREFETCH_EX prefetch{};
+                prefetch.Type = FILE_PREFETCH_TYPE_FOR_CREATE_EX;
+                prefetch.Count = FILE_ID_COUNT;
+                prefetch.Prefetch[0u] = FILE_ID;
+
+                return test::MakeBuffer(prefetch);
             }
 
             case FSCTL_QUERY_PERSISTENT_VOLUME_STATE: {
