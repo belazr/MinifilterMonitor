@@ -47,7 +47,7 @@ namespace {
     };
 
     constexpr uint32_t OUTPUT_BUFFER_SIZE = 1024u;
-    constexpr uint32_t STATISTICS_SIZE = sizeof(FILESYSTEM_STATISTICS);
+    constexpr uint32_t STATISTICS_SIZE    = sizeof(FILESYSTEM_STATISTICS);
     constexpr uint32_t STATISTICS_EX_SIZE = sizeof(FILESYSTEM_STATISTICS_EX);
 
     constexpr uint32_t UNKNOWN_IN_DIRECT_CODE = CTL_CODE(FILE_DEVICE_FILE_SYSTEM, 4095u, METHOD_IN_DIRECT, FILE_ANY_ACCESS);
@@ -216,7 +216,7 @@ namespace {
 
             case FSCTL_FILE_PREFETCH: {
                 constexpr ULONG FILE_ID_COUNT = 1u;
-                constexpr ULONGLONG FILE_ID = 0x4D4Dull;
+                constexpr ULONGLONG FILE_ID = 0x4D4Du;
                 FILE_PREFETCH_EX prefetch{};
                 prefetch.Type = FILE_PREFETCH_TYPE_FOR_CREATE_EX;
                 prefetch.Count = FILE_ID_COUNT;
