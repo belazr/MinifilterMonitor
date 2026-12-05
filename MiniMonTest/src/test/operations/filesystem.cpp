@@ -46,7 +46,6 @@ namespace {
         bool directory;
     };
 
-    constexpr uint32_t OUTPUT_BUFFER_SIZE = 1024u;
     constexpr uint32_t STATISTICS_SIZE    = sizeof(FILESYSTEM_STATISTICS);
     constexpr uint32_t STATISTICS_EX_SIZE = sizeof(FILESYSTEM_STATISTICS_EX);
 
@@ -55,23 +54,23 @@ namespace {
     constexpr std::string_view MAJOR = "File system control";
 
     constexpr Operation OPERATIONS[]{
-        { { MAJOR, L"filesystem-get-compression",               STATUS_SUCCESS                }, FSCTL_GET_COMPRESSION,               OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-compression",               STATUS_SUCCESS                }, FSCTL_SET_COMPRESSION,               OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-compression",               STATUS_SUCCESS                }, FSCTL_GET_COMPRESSION,               1024u,              false },
+        { { MAJOR, L"filesystem-set-compression",               STATUS_SUCCESS                }, FSCTL_SET_COMPRESSION,               1024u,              false },
         // the output size is one FILESYSTEM_STATISTICS because NTFS answers more than that per processor, so the status is STATUS_BUFFER_OVERFLOW whatever the processor count
         { { MAJOR, L"filesystem-get-statistics",                STATUS_BUFFER_OVERFLOW        }, FSCTL_FILESYSTEM_GET_STATISTICS,     STATISTICS_SIZE,    false },
-        { { MAJOR, L"filesystem-get-ntfs-volume-data",          STATUS_SUCCESS                }, FSCTL_GET_NTFS_VOLUME_DATA,          OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-get-ntfs-volume-data",          STATUS_SUCCESS                }, FSCTL_GET_NTFS_VOLUME_DATA,          1024u,              false },
         // the output size is 0 because NTFS answers FSCTL_SET_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
         { { MAJOR, L"filesystem-set-reparse-point",             STATUS_SUCCESS                }, FSCTL_SET_REPARSE_POINT,             0u,                 true  },
-        { { MAJOR, L"filesystem-get-reparse-point",             STATUS_SUCCESS                }, FSCTL_GET_REPARSE_POINT,             OUTPUT_BUFFER_SIZE, true  },
+        { { MAJOR, L"filesystem-get-reparse-point",             STATUS_SUCCESS                }, FSCTL_GET_REPARSE_POINT,             1024u,              true  },
         // the output size is 0 because NTFS answers FSCTL_DELETE_REPARSE_POINT with STATUS_INVALID_PARAMETER when an output buffer is passed
         { { MAJOR, L"filesystem-delete-reparse-point",          STATUS_SUCCESS                }, FSCTL_DELETE_REPARSE_POINT,          0u,                 true  },
-        { { MAJOR, L"filesystem-create-or-get-object-id",       STATUS_SUCCESS                }, FSCTL_CREATE_OR_GET_OBJECT_ID,       OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-sparse",                    STATUS_SUCCESS                }, FSCTL_SET_SPARSE,                    OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-set-zero-data",                 STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,                 OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-query-allocated-ranges",        STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,        OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-create-or-get-object-id",       STATUS_SUCCESS                }, FSCTL_CREATE_OR_GET_OBJECT_ID,       1024u,              false },
+        { { MAJOR, L"filesystem-set-sparse",                    STATUS_SUCCESS                }, FSCTL_SET_SPARSE,                    1024u,              false },
+        { { MAJOR, L"filesystem-set-zero-data",                 STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,                 1024u,              false },
+        { { MAJOR, L"filesystem-query-allocated-ranges",        STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,        1024u,              false },
         // STATUS_ACCESS_DENIED is expected because NTFS refuses FSCTL_FILE_PREFETCH from a user-mode caller
-        { { MAJOR, L"filesystem-file-prefetch",                 STATUS_ACCESS_DENIED          }, FSCTL_FILE_PREFETCH,                 OUTPUT_BUFFER_SIZE, false },
-        { { MAJOR, L"filesystem-query-persistent-volume-state", STATUS_SUCCESS                }, FSCTL_QUERY_PERSISTENT_VOLUME_STATE, OUTPUT_BUFFER_SIZE, false },
+        { { MAJOR, L"filesystem-file-prefetch",                 STATUS_ACCESS_DENIED          }, FSCTL_FILE_PREFETCH,                 1024u,              false },
+        { { MAJOR, L"filesystem-query-persistent-volume-state", STATUS_SUCCESS                }, FSCTL_QUERY_PERSISTENT_VOLUME_STATE, 1024u,              false },
         // the output size is one FILESYSTEM_STATISTICS_EX because NTFS answers more than that per processor, so the status is STATUS_BUFFER_OVERFLOW whatever the processor count
         { { MAJOR, L"filesystem-get-statistics-ex",             STATUS_BUFFER_OVERFLOW        }, FSCTL_FILESYSTEM_GET_STATISTICS_EX,  STATISTICS_EX_SIZE, false },
         // the control code is invented because NTFS knows no METHOD_IN_DIRECT control code on a file

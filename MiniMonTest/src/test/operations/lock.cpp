@@ -46,14 +46,11 @@ namespace {
         uint32_t key;
     };
 
-    constexpr uint32_t NO_KEY = 0u;
-    constexpr uint32_t KEY    = 0x4D4Du;
-
     constexpr std::string_view MAJOR = "Lock control";
 
     constexpr LockOperation LOCK_OPERATIONS[]{
-        { { MAJOR, L"lock",     STATUS_SUCCESS }, NO_KEY },
-        { { MAJOR, L"lock-key", STATUS_SUCCESS }, KEY    },
+        { { MAJOR, L"lock",     STATUS_SUCCESS }, 0u      },
+        { { MAJOR, L"lock-key", STATUS_SUCCESS }, 0x4D4Du },
     };
 
     constexpr LONGLONG RANGE_SIZE = 16;
@@ -93,6 +90,8 @@ namespace {
     constexpr test::Description UNLOCK_DESCRIPTIONS[]{
         { MAJOR, L"unlock", STATUS_SUCCESS },
     };
+
+    constexpr uint32_t NO_KEY = 0u;
 
     NTSTATUS Unlock(const test::Target& target) {
         LARGE_INTEGER byteOffset{};

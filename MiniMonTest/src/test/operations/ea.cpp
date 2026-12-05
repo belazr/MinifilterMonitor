@@ -58,18 +58,17 @@ namespace {
         CHAR EaName[1u];
     };
 
-    constexpr uint32_t EA_LIST_SIZE        = static_cast<uint32_t>(offsetof(FILE_GET_EA_INFORMATION, EaName) + EA_NAME.size() + 1u);
-    constexpr uint32_t PADDED_EA_LIST_SIZE = 300u;
+    constexpr uint32_t EA_LIST_SIZE = static_cast<uint32_t>(offsetof(FILE_GET_EA_INFORMATION, EaName) + EA_NAME.size() + 1u);
 
     constexpr std::string_view QUERY_MAJOR = "Query EA";
 
     constexpr QueryOperation QUERY_OPERATIONS[]{
-        { { QUERY_MAJOR, L"query-ea",             STATUS_SUCCESS        }, 8u,    1024u, 0u                  },
-        { { QUERY_MAJOR, L"query-ea-list",        STATUS_SUCCESS        }, 8u,    1024u, EA_LIST_SIZE        },
-        // the EA list is padded because the filter holds 264 bytes of an EA list, so the list is cut behind its only entry
-        { { QUERY_MAJOR, L"query-ea-list-padded", STATUS_SUCCESS        }, 8u,    1024u, PADDED_EA_LIST_SIZE },
-        { { QUERY_MAJOR, L"query-ea-oversized",   STATUS_SUCCESS        }, 2048u, 4096u, 0u                  },
-        { { QUERY_MAJOR, L"query-ea-missing",     STATUS_NO_EAS_ON_FILE }, 0u,    1024u, 0u                  },
+        { { QUERY_MAJOR, L"query-ea",             STATUS_SUCCESS        }, 8u,    1024u, 0u           },
+        { { QUERY_MAJOR, L"query-ea-list",        STATUS_SUCCESS        }, 8u,    1024u, EA_LIST_SIZE },
+        // the EA list size is 300 because the filter holds 264 bytes of an EA list, so the list is cut behind its only entry
+        { { QUERY_MAJOR, L"query-ea-list-padded", STATUS_SUCCESS        }, 8u,    1024u, 300u         },
+        { { QUERY_MAJOR, L"query-ea-oversized",   STATUS_SUCCESS        }, 2048u, 4096u, 0u           },
+        { { QUERY_MAJOR, L"query-ea-missing",     STATUS_NO_EAS_ON_FILE }, 0u,    1024u, 0u           },
     };
 
     struct FILE_FULL_EA_INFORMATION {
