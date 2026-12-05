@@ -47,19 +47,30 @@ namespace {
         test::Description description;
         uint16_t valueSize;
         uint32_t size;
-        bool listed;
+        uint32_t listSize;
     };
+
+    constexpr std::string_view EA_NAME = "MINIMON";
+
+    struct FILE_GET_EA_INFORMATION {
+        ULONG NextEntryOffset;
+        UCHAR EaNameLength;
+        CHAR EaName[1u];
+    };
+
+    constexpr uint32_t EA_LIST_SIZE        = static_cast<uint32_t>(offsetof(FILE_GET_EA_INFORMATION, EaName) + EA_NAME.size() + 1u);
+    constexpr uint32_t PADDED_EA_LIST_SIZE = 300u;
 
     constexpr std::string_view QUERY_MAJOR = "Query EA";
 
     constexpr QueryOperation QUERY_OPERATIONS[]{
-        { { QUERY_MAJOR, L"query-ea",           STATUS_SUCCESS        }, 8u,    1024u, false },
-        { { QUERY_MAJOR, L"query-ea-list",      STATUS_SUCCESS        }, 8u,    1024u, true  },
-        { { QUERY_MAJOR, L"query-ea-oversized", STATUS_SUCCESS        }, 2048u, 4096u, false },
-        { { QUERY_MAJOR, L"query-ea-missing",   STATUS_NO_EAS_ON_FILE }, 0u,    1024u, false },
+        { { QUERY_MAJOR, L"query-ea",             STATUS_SUCCESS        }, 8u,    1024u, 0u                  },
+        { { QUERY_MAJOR, L"query-ea-list",        STATUS_SUCCESS        }, 8u,    1024u, EA_LIST_SIZE        },
+        // the EA list is padded because the filter holds 264 bytes of an EA list, so the list is cut behind its only entry
+        { { QUERY_MAJOR, L"query-ea-list-padded", STATUS_SUCCESS        }, 8u,    1024u, PADDED_EA_LIST_SIZE },
+        { { QUERY_MAJOR, L"query-ea-oversized",   STATUS_SUCCESS        }, 2048u, 4096u, 0u                  },
+        { { QUERY_MAJOR, L"query-ea-missing",     STATUS_NO_EAS_ON_FILE }, 0u,    1024u, 0u                  },
     };
-
-    constexpr std::string_view EA_NAME = "MINIMON";
 
     struct FILE_FULL_EA_INFORMATION {
         ULONG NextEntryOffset;
@@ -91,18 +102,12 @@ namespace {
     }
 
 
-    struct FILE_GET_EA_INFORMATION {
-        ULONG NextEntryOffset;
-        UCHAR EaNameLength;
-        CHAR EaName[1u];
-    };
-
-    std::vector<std::byte> MakeEaListBuffer() {
+    std::vector<std::byte> MakeEaListBuffer(uint32_t minSize) {
         constexpr size_t NAME_OFFSET = offsetof(FILE_GET_EA_INFORMATION, EaName);
         FILE_GET_EA_INFORMATION entry{};
         entry.EaNameLength = static_cast<UCHAR>(EA_NAME.size());
 
-        std::vector<std::byte> buffer(NAME_OFFSET + EA_NAME.size() + 1u);
+        std::vector<std::byte> buffer(minSize > EA_LIST_SIZE ? minSize : EA_LIST_SIZE);
         std::memcpy(buffer.data(), &entry, NAME_OFFSET);
         std::memcpy(buffer.data() + NAME_OFFSET, EA_NAME.data(), EA_NAME.size());
 
@@ -148,7 +153,7 @@ namespace {
                 continue;
             }
 
-            const std::vector<std::byte> eaListData = operation.listed ? MakeEaListBuffer() : std::vector<std::byte>{};
+            const std::vector<std::byte> eaListData = operation.listSize ? MakeEaListBuffer(operation.listSize) : std::vector<std::byte>{};
             const NTSTATUS queryStatus = Query(target, operation.size, eaListData);
             report.Print(operation.description, queryStatus);
         }
