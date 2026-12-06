@@ -4,7 +4,6 @@
 #include "..\target.h"
 
 #include "..\..\error.h"
-#include "..\..\test.h"
 
 #include <Windows.h>
 #undef WIN32_NO_STATUS

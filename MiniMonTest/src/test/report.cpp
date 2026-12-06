@@ -1,6 +1,5 @@
 #include "report.h"
 
-#include "..\test.h"
 #include "..\text.h"
 
 #include <Windows.h>

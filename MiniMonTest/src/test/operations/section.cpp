@@ -5,7 +5,6 @@
 
 #include "..\..\error.h"
 #include "..\..\handle.h"
-#include "..\..\test.h"
 
 #include <Windows.h>
 #undef WIN32_NO_STATUS
