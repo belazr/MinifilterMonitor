@@ -65,8 +65,6 @@ namespace {
         { { READ_MAJOR, L"read-key",         STATUS_SUCCESS     }, 16u, 16u, 0x4D4Du },
     };
 
-    constexpr std::byte FILL{ 0x4D };
-
     NTSTATUS Write(
         const test::Target& target,
         std::span<const std::byte> fileData,
@@ -94,6 +92,8 @@ namespace {
         return NtReadFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, buffer.data(), static_cast<ULONG>(buffer.size()), &byteOffset, pKey);
     }
 
+
+    constexpr std::byte FILL{ 0x4Du };
 
     void RunReadOperations(std::wstring_view ntDirectory, test::Report& report) {
 

@@ -80,20 +80,6 @@ namespace {
     }
 
 
-    bool StopImpersonation() {
-
-        if (!RevertToSelf()) {
-            const DWORD lastError = GetLastError();
-            std::cerr << "Failed to revert the impersonation\n";
-            error::Display(lastError);
-
-            return false;
-        }
-
-        return true;
-    }
-
-
     NTSTATUS Create(
         std::wstring_view path,
         uint32_t disposition,
@@ -116,6 +102,20 @@ namespace {
         IO_STATUS_BLOCK ioStatus{};
 
         return NtCreateFile(file.Put(), DESIRED_ACCESS, &objectAttributes, &ioStatus, nullptr, FILE_ATTRIBUTE_NORMAL, SHARE_ALL, static_cast<ULONG>(disposition), static_cast<ULONG>(options), buffer.data(), static_cast<ULONG>(buffer.size()));
+    }
+
+
+    bool StopImpersonation() {
+
+        if (!RevertToSelf()) {
+            const DWORD lastError = GetLastError();
+            std::cerr << "Failed to revert the impersonation\n";
+            error::Display(lastError);
+
+            return false;
+        }
+
+        return true;
     }
 
 
