@@ -158,7 +158,7 @@ namespace {
     }
 
 
-    // create a target with a name long enough so the filter cuts its (512 chars in total)
+    // the name ends in two components of 255 characters because they and the path above them exceed the 512 characters the filter holds, so the name is cut
     constexpr test::Description LONG_NAME_DESCRIPTIONS[]{
         { MAJOR, L"create-long-name", STATUS_SUCCESS },
     };
