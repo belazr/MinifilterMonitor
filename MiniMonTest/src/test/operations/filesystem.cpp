@@ -35,6 +35,18 @@ extern "C" NTSYSAPI NTSTATUS NTAPI NtFsControlFile(
     ULONG outputSize
 );
 
+extern "C" NTSYSAPI NTSTATUS NTAPI NtWriteFile(
+    HANDLE hFile,
+    HANDLE hEvent,
+    PIO_APC_ROUTINE pApcRoutine,
+    void* pApcContext,
+    IO_STATUS_BLOCK* pIoStatus,
+    void* pBuffer,
+    ULONG bufferSize,
+    LARGE_INTEGER* pByteOffset,
+    ULONG* pKey
+);
+
 using namespace mimo;
 
 namespace {
@@ -46,8 +58,8 @@ namespace {
         bool directory;
     };
 
-    constexpr uint32_t STATISTICS_SIZE    = sizeof(FILESYSTEM_STATISTICS);
-    constexpr uint32_t STATISTICS_EX_SIZE = sizeof(FILESYSTEM_STATISTICS_EX);
+    constexpr uint32_t STATISTICS_SIZE    = static_cast<uint32_t>(sizeof(FILESYSTEM_STATISTICS));
+    constexpr uint32_t STATISTICS_EX_SIZE = static_cast<uint32_t>(sizeof(FILESYSTEM_STATISTICS_EX));
 
     constexpr uint32_t UNKNOWN_IN_DIRECT_CODE = CTL_CODE(FILE_DEVICE_FILE_SYSTEM, 4095u, METHOD_IN_DIRECT, FILE_ANY_ACCESS);
 
@@ -134,9 +146,41 @@ namespace {
     }
 
 
+    // the range count is 35 because the filter holds 546 bytes of an output at 16 bytes per range, so the answer is cut behind range 34
+    constexpr uint32_t ALLOCATED_RANGE_COUNT = 35u;
+    // the stride is 128K because NTFS allocates 64K for a write to a sparse file, so the other 64K of the stride stays a hole and the ranges do not merge
+    constexpr LONGLONG ALLOCATED_RANGE_STRIDE_SIZE = 131072;
+
+    NTSTATUS AllocateRanges(const test::Target& target) {
+        constexpr std::byte FILL{ 0x4D };
+
+        for (uint32_t i = 0u; i < ALLOCATED_RANGE_COUNT; i++) {
+            std::byte buffer = FILL;
+            LARGE_INTEGER byteOffset{};
+            byteOffset.QuadPart = static_cast<LONGLONG>(i) * ALLOCATED_RANGE_STRIDE_SIZE;
+
+            IO_STATUS_BLOCK ioStatus{};
+            const NTSTATUS status = NtWriteFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, &buffer, static_cast<ULONG>(sizeof(buffer)), &byteOffset, nullptr);
+
+            if (!NT_SUCCESS(status)) return status;
+
+        }
+
+        return STATUS_SUCCESS;
+    }
+
+
     NTSTATUS PrepareTarget(const test::Target& target, uint32_t fsControlCode) {
 
         switch (fsControlCode) {
+
+            case FSCTL_QUERY_ALLOCATED_RANGES: {
+                const NTSTATUS status = Control(target, FSCTL_SET_SPARSE, {}, 0u);
+
+                if (!NT_SUCCESS(status)) return status;
+
+                return AllocateRanges(target);
+            }
 
             case FSCTL_GET_REPARSE_POINT:
             case FSCTL_DELETE_REPARSE_POINT: {
@@ -206,7 +250,7 @@ namespace {
             }
 
             case FSCTL_QUERY_ALLOCATED_RANGES: {
-                constexpr LONGLONG RANGE_SIZE = 16;
+                constexpr LONGLONG RANGE_SIZE = static_cast<LONGLONG>(ALLOCATED_RANGE_COUNT) * ALLOCATED_RANGE_STRIDE_SIZE;
                 FILE_ALLOCATED_RANGE_BUFFER allocatedRange{};
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
