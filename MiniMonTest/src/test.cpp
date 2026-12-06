@@ -60,6 +60,7 @@ namespace {
 
     constexpr std::wstring_view EXTENDED_PREFIX = L"\\\\?\\";
     constexpr std::wstring_view DEVICE_PREFIX   = L"\\\\.\\";
+    constexpr std::wstring_view UNC_PREFIX      = L"\\\\";
 
     std::optional<std::wstring> ResolveExtendedDirectory(const std::wstring& path) {
         const uint32_t bufferWcharCount = static_cast<uint32_t>(GetFullPathNameW(path.c_str(), 0u, nullptr, nullptr));
@@ -84,7 +85,7 @@ namespace {
 
         if (fullPath.starts_with(DEVICE_PREFIX)) return std::format(L"{}{}", EXTENDED_PREFIX, fullPath.substr(DEVICE_PREFIX.size()));
 
-        if (fullPath.starts_with(L"\\\\")) return std::format(L"{}UNC\\{}", EXTENDED_PREFIX, fullPath.substr(2u));
+        if (fullPath.starts_with(UNC_PREFIX)) return std::format(L"{}UNC\\{}", EXTENDED_PREFIX, fullPath.substr(UNC_PREFIX.size()));
 
         return std::format(L"{}{}", EXTENDED_PREFIX, fullPath);
     }
