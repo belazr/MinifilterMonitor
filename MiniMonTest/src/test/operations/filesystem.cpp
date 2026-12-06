@@ -80,6 +80,7 @@ namespace {
         { { MAJOR, L"filesystem-set-sparse",                    STATUS_SUCCESS                }, FSCTL_SET_SPARSE,                    1024u,              false },
         { { MAJOR, L"filesystem-set-zero-data",                 STATUS_SUCCESS                }, FSCTL_SET_ZERO_DATA,                 1024u,              false },
         { { MAJOR, L"filesystem-query-allocated-ranges",        STATUS_SUCCESS                }, FSCTL_QUERY_ALLOCATED_RANGES,        1024u,              false },
+        { { MAJOR, L"filesystem-read-file-usn-data",            STATUS_SUCCESS                }, FSCTL_READ_FILE_USN_DATA,            1024u,              false },
         // STATUS_ACCESS_DENIED is expected because NTFS refuses FSCTL_FILE_PREFETCH from a user-mode caller
         { { MAJOR, L"filesystem-file-prefetch",                 STATUS_ACCESS_DENIED          }, FSCTL_FILE_PREFETCH,                 1024u,              false },
         { { MAJOR, L"filesystem-query-persistent-volume-state", STATUS_SUCCESS                }, FSCTL_QUERY_PERSISTENT_VOLUME_STATE, 1024u,              false },
@@ -255,6 +256,16 @@ namespace {
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
                 return test::MakeBuffer(allocatedRange);
+            }
+
+            case FSCTL_READ_FILE_USN_DATA: {
+                // the minimum and the maximum version are both 3 because that leaves NTFS only a USN_RECORD_V3 to answer with
+                constexpr USHORT MAJOR_VERSION = 3u;
+                READ_FILE_USN_DATA readFileUsnData{};
+                readFileUsnData.MinMajorVersion = MAJOR_VERSION;
+                readFileUsnData.MaxMajorVersion = MAJOR_VERSION;
+
+                return test::MakeBuffer(readFileUsnData);
             }
 
             case FSCTL_FILE_PREFETCH: {
