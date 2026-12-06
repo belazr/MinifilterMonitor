@@ -201,8 +201,8 @@ namespace {
     };
 
     std::optional<NTSTATUS> SetReserved(const test::Target& target) {
-        constexpr size_t SIZE = 24u;
-        void* const pBuffer = VirtualAlloc(nullptr, SIZE, MEM_RESERVE, PAGE_NOACCESS);
+        constexpr size_t BUFFER_SIZE = 24u;
+        void* const pBuffer = VirtualAlloc(nullptr, BUFFER_SIZE, MEM_RESERVE, PAGE_NOACCESS);
 
         if (!pBuffer) {
             const DWORD lastError = GetLastError();
@@ -213,7 +213,7 @@ namespace {
         }
 
         IO_STATUS_BLOCK ioStatus{};
-        const NTSTATUS status = NtSetEaFile(target.Get(), &ioStatus, pBuffer, static_cast<ULONG>(SIZE));
+        const NTSTATUS status = NtSetEaFile(target.Get(), &ioStatus, pBuffer, static_cast<ULONG>(BUFFER_SIZE));
         VirtualFree(pBuffer, 0u, MEM_RELEASE);
 
         return status;
