@@ -89,6 +89,46 @@ namespace {
         { { MAJOR, L"filesystem-unknown-in-direct",             STATUS_INVALID_DEVICE_REQUEST }, UNKNOWN_IN_DIRECT_CODE,              16u,                false },
     };
 
+    NTSTATUS Control(
+        const test::Target& target,
+        uint32_t fsControlCode,
+        std::span<const std::byte> inputData,
+        uint32_t outputSize
+    ) {
+        // the output buffer is filled with a nonzero byte because a METHOD_IN_DIRECT control code sends it as a second input and zeros would not show that the filter copied it
+        constexpr std::byte OUTPUT_FILL{ 0x6D };
+        std::vector<std::byte> inputBuffer(inputData.begin(), inputData.end());
+        std::vector<std::byte> outputBuffer(outputSize, OUTPUT_FILL);
+        IO_STATUS_BLOCK ioStatus{};
+
+        return NtFsControlFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, static_cast<ULONG>(fsControlCode), inputBuffer.data(), static_cast<ULONG>(inputBuffer.size()), outputBuffer.data(), static_cast<ULONG>(outputBuffer.size()));
+    }
+
+
+    // the range count is 35 because the filter holds 546 bytes of an output at 16 bytes per range, so the answer is cut behind range 34
+    constexpr uint32_t ALLOCATED_RANGE_COUNT = 35u;
+    // the stride is 128K because NTFS allocates 64K for a write to a sparse file, so the other 64K of the stride stays a hole and the ranges do not merge
+    constexpr LONGLONG ALLOCATED_RANGE_STRIDE_SIZE = 131072;
+
+    NTSTATUS AllocateRanges(const test::Target& target) {
+        constexpr std::byte FILL{ 0x4D };
+
+        for (uint32_t i = 0u; i < ALLOCATED_RANGE_COUNT; i++) {
+            std::byte buffer = FILL;
+            LARGE_INTEGER byteOffset{};
+            byteOffset.QuadPart = static_cast<LONGLONG>(i) * ALLOCATED_RANGE_STRIDE_SIZE;
+
+            IO_STATUS_BLOCK ioStatus{};
+            const NTSTATUS status = NtWriteFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, &buffer, static_cast<ULONG>(sizeof(buffer)), &byteOffset, nullptr);
+
+            if (!NT_SUCCESS(status)) return status;
+
+        }
+
+        return STATUS_SUCCESS;
+    }
+
+
     struct REPARSE_DATA_BUFFER {
         ULONG ReparseTag;
         USHORT ReparseDataLength;
@@ -127,46 +167,6 @@ namespace {
         std::memcpy(buffer.data() + NAME_OFFSET + PRINT_NAME_OFFSET, PRINT_NAME.data(), PRINT_NAME_SIZE);
 
         return buffer;
-    }
-
-
-    NTSTATUS Control(
-        const test::Target& target,
-        uint32_t fsControlCode,
-        std::span<const std::byte> inputData,
-        uint32_t outputSize
-    ) {
-        // the output buffer is filled with a nonzero byte because a METHOD_IN_DIRECT control code sends it as a second input and zeros would not show that the filter copied it
-        constexpr std::byte OUTPUT_FILL{ 0x6D };
-        std::vector<std::byte> inputBuffer(inputData.begin(), inputData.end());
-        std::vector<std::byte> outputBuffer(outputSize, OUTPUT_FILL);
-        IO_STATUS_BLOCK ioStatus{};
-
-        return NtFsControlFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, static_cast<ULONG>(fsControlCode), inputBuffer.data(), static_cast<ULONG>(inputBuffer.size()), outputBuffer.data(), static_cast<ULONG>(outputBuffer.size()));
-    }
-
-
-    // the range count is 35 because the filter holds 546 bytes of an output at 16 bytes per range, so the answer is cut behind range 34
-    constexpr uint32_t ALLOCATED_RANGE_COUNT = 35u;
-    // the stride is 128K because NTFS allocates 64K for a write to a sparse file, so the other 64K of the stride stays a hole and the ranges do not merge
-    constexpr LONGLONG ALLOCATED_RANGE_STRIDE_SIZE = 131072;
-
-    NTSTATUS AllocateRanges(const test::Target& target) {
-        constexpr std::byte FILL{ 0x4D };
-
-        for (uint32_t i = 0u; i < ALLOCATED_RANGE_COUNT; i++) {
-            std::byte buffer = FILL;
-            LARGE_INTEGER byteOffset{};
-            byteOffset.QuadPart = static_cast<LONGLONG>(i) * ALLOCATED_RANGE_STRIDE_SIZE;
-
-            IO_STATUS_BLOCK ioStatus{};
-            const NTSTATUS status = NtWriteFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, &buffer, static_cast<ULONG>(sizeof(buffer)), &byteOffset, nullptr);
-
-            if (!NT_SUCCESS(status)) return status;
-
-        }
-
-        return STATUS_SUCCESS;
     }
 
 
