@@ -96,7 +96,7 @@ namespace {
         uint32_t outputSize
     ) {
         // the output buffer is filled with a nonzero byte because a METHOD_IN_DIRECT control code sends it as a second input and zeros would not show that the filter copied it
-        constexpr std::byte OUTPUT_FILL{ 0x6D };
+        constexpr std::byte OUTPUT_FILL{ 0x6Du };
         std::vector<std::byte> inputBuffer(inputData.begin(), inputData.end());
         std::vector<std::byte> outputBuffer(outputSize, OUTPUT_FILL);
         IO_STATUS_BLOCK ioStatus{};
@@ -111,7 +111,7 @@ namespace {
     constexpr LONGLONG ALLOCATED_RANGE_STRIDE_SIZE = 131072;
 
     NTSTATUS AllocateRanges(const test::Target& target) {
-        constexpr std::byte FILL{ 0x4D };
+        constexpr std::byte FILL{ 0x4Du };
 
         for (uint32_t i = 0u; i < ALLOCATED_RANGE_COUNT; i++) {
             std::byte buffer = FILL;
@@ -289,7 +289,7 @@ namespace {
 
             case UNKNOWN_IN_DIRECT_CODE: {
                 constexpr size_t INPUT_SIZE = 40u;
-                constexpr std::byte FILL{ 0x4D };
+                constexpr std::byte FILL{ 0x4Du };
 
                 return std::vector<std::byte>(INPUT_SIZE, FILL);
             }
