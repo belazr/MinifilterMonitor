@@ -230,6 +230,7 @@ namespace {
             IO_STATUS_BLOCK ioStatus{};
             // the status is preset to STATUS_PENDING so that a status block the completion never wrote does not report STATUS_SUCCESS
             ioStatus.Status = STATUS_PENDING;
+
             test::Target target{ ntDirectory, operation.description.name };
             const NTSTATUS createStatus = target.Create(FILE_LIST_DIRECTORY, true, true);
 

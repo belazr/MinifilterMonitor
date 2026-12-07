@@ -58,6 +58,7 @@ namespace {
         LARGE_INTEGER byteOffset{};
         LARGE_INTEGER rangeSize{};
         rangeSize.QuadPart = RANGE_SIZE;
+
         IO_STATUS_BLOCK ioStatus{};
 
         return NtLockFile(target.Get(), nullptr, nullptr, nullptr, &ioStatus, &byteOffset, &rangeSize, static_cast<ULONG>(key), TRUE, TRUE);
@@ -96,6 +97,7 @@ namespace {
         LARGE_INTEGER byteOffset{};
         LARGE_INTEGER rangeSize{};
         rangeSize.QuadPart = RANGE_SIZE;
+
         IO_STATUS_BLOCK ioStatus{};
 
         return NtUnlockFile(target.Get(), &ioStatus, &byteOffset, &rangeSize, static_cast<ULONG>(NO_KEY));

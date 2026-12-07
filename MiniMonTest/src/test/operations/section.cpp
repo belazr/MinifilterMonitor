@@ -39,6 +39,7 @@ namespace {
         constexpr LONGLONG SECTION_SIZE = 16;
         LARGE_INTEGER maximumSize{};
         maximumSize.QuadPart = SECTION_SIZE;
+
         NtHandle section;
 
         return NtCreateSection(section.Put(), SECTION_MAP_READ | SECTION_MAP_WRITE, nullptr, &maximumSize, PAGE_READWRITE, SEC_COMMIT, target.Get());
