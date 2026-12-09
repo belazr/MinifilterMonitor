@@ -70,6 +70,28 @@ $checks = [ordered]@{
         'query-info-known-folder'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileKnownFolderInformation, Length: 1024, Type: ' + $value }
         'query-info-stream-reservation'    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStreamReservationInformation, Length: 1024, TrackedReservation: ' + $value + ', EnforcedReservation: ' + $value }
     }
+    'IRP_MJ_SET_INFORMATION' = [ordered]@{
+        'set-info-basic'                 = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileBasicInformation, Length: 40, FileAttributes: H' }
+        # Length is left open because it includes the size of the target path
+        'set-info-rename'                = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformation, Length: ' + $value + ', ReplaceIfExists: True, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-rename-target' }
+        # Length is left open because it includes the size of the target path
+        'set-info-link'                  = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformation, Length: ' + $value + ', ReplaceIfExists: True, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-link-target' }
+        'set-info-disposition'           = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDispositionInformation, Length: 1, Delete: True' }
+        'set-info-position'              = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FilePositionInformation, Length: 8, CurrentByteOffset: 8' }
+        'set-info-allocation'            = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileAllocationInformation, Length: 8, AllocationSize: 4096' }
+        'set-info-end-of-file'           = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileEndOfFileInformation, Length: 8, EndOfFile: 16' }
+        'set-info-valid-data-length'     = @{ Status = 'STATUS_PRIVILEGE_NOT_HELD';             Details = 'Class: FileValidDataLengthInformation, Length: 8, ValidDataLength: 16' }
+        'set-info-short-name'            = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileShortNameInformation, Length: 16, FileName: MIMO~1' }
+        'set-info-disposition-ex'        = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDispositionInformationEx, Length: 4, Flags: Delete' }
+        # Length is left open because it includes the size of the target path
+        'set-info-rename-ex'             = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformationEx, Length: ' + $value + ', Flags: POSIX Semantics, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-rename-ex-target' }
+        'set-info-desired-storage-class' = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDesiredStorageClassInformation, Length: 8, Class: FileStorageTierClassCapacity, Flags: None' }
+        'set-info-case-sensitive'        = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileCaseSensitiveInformation, Length: 4, CaseSensitiveDir: True' }
+        # Length is left open because it includes the size of the target path
+        'set-info-link-ex'               = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformationEx, Length: ' + $value + ', Flags: POSIX Semantics, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-link-ex-target' }
+        'set-info-storage-reserve-id'    = @{ Status = 'STATUS_STORAGE_RESERVE_DOES_NOT_EXIST'; Details = 'Class: FileStorageReserveIdInformation, Length: 4, StorageReserveId: StorageReserveIdSoft' }
+        'set-info-known-folder'          = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileKnownFolderInformation, Length: 4, Type: KnownFolderDocuments' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
