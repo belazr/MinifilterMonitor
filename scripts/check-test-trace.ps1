@@ -14,6 +14,9 @@ if (-not (Test-Path -LiteralPath $TracePath -PathType Leaf)) {
 $any = '[^;]*'
 $value = '[^,;]+'
 $cut = '\.\.\.'
+$hex = '0x[0-9A-F]+'
+$time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
+$times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $checks = [ordered]@{
@@ -40,6 +43,32 @@ $checks = [ordered]@{
         'write'             = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
         'write-oversized'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: 0, Length: 64, ' + $any + 'Data: (4D){32}' + $cut }
         'write-end-of-file' = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: EOF, Length: 16, ' + $any + 'Data: (4D){16}' }
+    }
+    'IRP_MJ_QUERY_INFORMATION' = [ordered]@{
+        # Length is left open because NtQueryInformationFile tries FastIoQueryBasicInfo first, which takes no length
+        'query-info-basic'                 = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileBasicInformation, Length: ' + $value + ', ' + $times + ', FileAttributes: A' }
+        # Length is left open because NtQueryInformationFile tries FastIoQueryStandardInfo first, which takes no length
+        'query-info-standard'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStandardInformation, Length: ' + $value + ', AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False' }
+        'query-info-internal'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileInternalInformation, Length: 1024, IndexNumber: ' + $hex }
+        'query-info-ea'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileEaInformation, Length: 1024, EaSize: 0' }
+        'query-info-name'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNameInformation, Length: 1024, Name: ' + $any + '\\MiniMonTest\.tmp\\query-info-name' }
+        'query-info-name-overflow'         = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Class: FileNameInformation, Length: 8, Name: \\[^;]' + $cut }
+        'query-info-position'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FilePositionInformation, Length: 1024, CurrentByteOffset: 0' }
+        'query-info-all'                   = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileAllInformation, Length: 1024, ' + $times + ', FileAttributes: A, AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False, IndexNumber: ' + $hex + ', EaSize: 0, Access: ' + $any + 'CurrentByteOffset: 0, ' + $any + 'AlignmentRequirement: ' + $value + ', Name: ' + $any + '\\MiniMonTest\.tmp\\query-info-all' }
+        'query-info-stream'                = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStreamInformation, Length: 1024, StreamName: ::\$DATA, StreamSize: 0, StreamAllocationSize: 0' }
+        'query-info-compression'           = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileCompressionInformation, Length: 1024, CompressedFileSize: 0, CompressionFormat: None' }
+        'query-info-network-open'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNetworkOpenInformation, Length: 1024, ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A' }
+        'query-info-attribute-tag'         = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileAttributeTagInformation, Length: 1024, Attributes: A' }
+        'query-info-hard-link'             = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileHardLinkInformation, Length: 1024, BytesNeeded: ' + $value + ', EntriesReturned: 1, ParentFileId: ' + $hex + ', FileName: query-info-hard-link' }
+        'query-info-standard-link'         = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStandardLinkInformation, Length: 1024, NumberOfAccessibleLinks: 1, TotalNumberOfLinks: 1, DeletePending: False, Directory: False' }
+        'query-info-id'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileIdInformation, Length: 1024, VolumeSerialNumber: ' + $hex + ', FileId: ' + $hex }
+        'query-info-desired-storage-class' = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileDesiredStorageClassInformation, Length: 1024, Class: ' + $value + ', Flags: ' + $value }
+        'query-info-stat'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
+        'query-info-stat-lx'               = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatLxInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value + $any }
+        'query-info-case-sensitive'        = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileCaseSensitiveInformation, Length: 1024, CaseSensitiveDir: False' }
+        'query-info-storage-reserve-id'    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStorageReserveIdInformation, Length: 1024, StorageReserveId: ' + $value }
+        'query-info-known-folder'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileKnownFolderInformation, Length: 1024, Type: ' + $value }
+        'query-info-stream-reservation'    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStreamReservationInformation, Length: 1024, TrackedReservation: ' + $value + ', EnforcedReservation: ' + $value }
     }
 }
 
