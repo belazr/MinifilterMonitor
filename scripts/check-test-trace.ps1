@@ -28,6 +28,14 @@ $checks = [ordered]@{
         # Name is given because the record does not end in the operation name
         'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=[^;]{512}' + $cut + ';)' + $any + '\\MiniMonTest\.tmp\\create-long-name\\' + $any + $cut }
     }
+    'IRP_MJ_READ' = [ordered]@{
+        'read'             = @{ Status = 'STATUS_SUCCESS';     Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
+        'read-oversized'   = @{ Status = 'STATUS_SUCCESS';     Details = 'Offset: 0, Length: 64, ' + $any + 'Data: (4D){32}' + $cut }
+        'read-short'       = @{ Status = 'STATUS_SUCCESS';     Details = 'Offset: 0, Length: 64, ' + $any + 'Transferred: 16, Data: (4D){16}' }
+        # Data is excluded because a read at the end of the file transfers nothing
+        'read-end-of-file' = @{ Status = 'STATUS_END_OF_FILE'; Details = '(?!' + $any + 'Data: )Offset: 0, Length: 16(, ' + $any + ')?' }
+        'read-key'         = @{ Status = 'STATUS_SUCCESS';     Details = 'Offset: 0, Length: 16, Key: 0x4D4D, ' + $any + 'Data: (4D){16}' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
