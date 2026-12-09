@@ -36,6 +36,11 @@ $checks = [ordered]@{
         'read-end-of-file' = @{ Status = 'STATUS_END_OF_FILE'; Details = '(?!' + $any + 'Data: )Offset: 0, Length: 16(, ' + $any + ')?' }
         'read-key'         = @{ Status = 'STATUS_SUCCESS';     Details = 'Offset: 0, Length: 16, Key: 0x4D4D, ' + $any + 'Data: (4D){16}' }
     }
+    'IRP_MJ_WRITE' = [ordered]@{
+        'write'             = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
+        'write-oversized'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: 0, Length: 64, ' + $any + 'Data: (4D){32}' + $cut }
+        'write-end-of-file' = @{ Status = 'STATUS_SUCCESS'; Details = 'Offset: EOF, Length: 16, ' + $any + 'Data: (4D){16}' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
