@@ -23,7 +23,7 @@ $checks = [ordered]@{
     'IRP_MJ_CREATE' = [ordered]@{
         'create-new'           = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created' }
         'create-open-missing'  = @{ Status = 'STATUS_OBJECT_NAME_NOT_FOUND'; Details = $any + 'Disposition: Open, ' + $any }
-        'create-ea'            = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0000000000000000' }
+        'create-ea'            = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
         'create-ea-oversized'  = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 1040, 1: EaName: MINIMON, EaValueLength: 1024, EaValue: 0{64}' + $cut }
         'create-impersonating' = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Impersonating: ' + $value + ', OpenResult: Created' }
         # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
@@ -124,35 +124,36 @@ $failedCount = 0
 foreach ($major in $checks.Keys) {
 
     foreach ($name in $checks[$major].Keys) {
-        $tested = @{ Major = $major } + $checks[$major][$name]
+        $patterns = @{ Major = $major } + $checks[$major][$name]
 
-        if (-not $tested.ContainsKey('Name')) {
-            $tested.Name = $any + '\\MiniMonTest\.tmp\\' + $name
+        if (-not $patterns.ContainsKey('Name')) {
+            $patterns.Name = $any + '\\MiniMonTest\.tmp\\' + $name
         }
 
-        $record = '^'
-
-        foreach ($column in $columns) {
-
-            if ($tested.ContainsKey($column)) {
-                $record += $tested[$column]
-            }
-            else {
-                $record += $any
-            }
-
-            $record += ';'
-        }
-
-        $record = $record.Remove($record.Length - 1) + '$'
         $checkCount++
-        $missing = @($tested.Keys | Where-Object { $_ -notin $columns })
+        $missing = @($patterns.Keys | Where-Object { $_ -notin $columns })
 
         if ($missing) {
             Write-Host "FAIL: $name, the header has no $($missing -join ', ') column"
             $failedCount++
+
+            continue
         }
-        elseif ($lines -cmatch $record) {
+
+        $columnPatterns = foreach ($column in $columns) {
+
+            if ($patterns.ContainsKey($column)) {
+                $patterns[$column]
+            }
+            else {
+                $any
+            }
+
+        }
+
+        $recordPattern = '^' + ($columnPatterns -join ';') + '$'
+
+        if ($lines -cmatch $recordPattern) {
             Write-Host "PASS: $name"
         }
         else {
