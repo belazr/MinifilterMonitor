@@ -92,6 +92,9 @@ $checks = [ordered]@{
         'set-info-storage-reserve-id'    = @{ Status = 'STATUS_STORAGE_RESERVE_DOES_NOT_EXIST'; Details = 'Class: FileStorageReserveIdInformation, Length: 4, StorageReserveId: StorageReserveIdSoft' }
         'set-info-known-folder'          = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileKnownFolderInformation, Length: 4, Type: KnownFolderDocuments' }
     }
+    'IRP_MJ_QUERY_OPEN' = [ordered]@{
+        'query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileStatInformation, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
