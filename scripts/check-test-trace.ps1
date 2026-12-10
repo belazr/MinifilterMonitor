@@ -95,6 +95,9 @@ $checks = [ordered]@{
     'IRP_MJ_QUERY_OPEN' = [ordered]@{
         'query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileStatInformation, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
     }
+    'IRP_MJ_NETWORK_QUERY_OPEN' = [ordered]@{
+        'network-query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
