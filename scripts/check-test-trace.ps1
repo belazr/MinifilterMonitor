@@ -26,7 +26,7 @@ $checks = [ordered]@{
         'create-ea'            = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0000000000000000' }
         'create-ea-oversized'  = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 1040, 1: EaName: MINIMON, EaValueLength: 1024, EaValue: 0{64}' + $cut }
         'create-impersonating' = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Impersonating: ' + $value + ', OpenResult: Created' }
-        # NTFS completes this create at the mount point before a file is opened, so the record has a tag and no OpenResult
+        # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
         'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = '(?!' + $any + 'OpenResult: )' + $any; ReparseTag = 'MOUNT_POINT' }
         # Name is given because the record does not end in the operation name
         'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=[^;]{512}' + $cut + ';)' + $any + '\\MiniMonTest\.tmp\\create-long-name\\' + $any + $cut }
