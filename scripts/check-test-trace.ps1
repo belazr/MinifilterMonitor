@@ -105,6 +105,12 @@ $checks = [ordered]@{
         'query-ea-oversized'   = @{ Status = 'STATUS_SUCCESS';        Details = 'Length: 4096, EaListLength: 0, Restart Scan, 1: EaName: MINIMON, EaValueLength: 2048, EaValue: 0{64}' + $cut }
         'query-ea-missing'     = @{ Status = 'STATUS_NO_EAS_ON_FILE'; Details = 'Length: 1024, EaListLength: 0, Restart Scan' }
     }
+    'IRP_MJ_SET_EA' = [ordered]@{
+        'set-ea'           = @{ Status = 'STATUS_SUCCESS';             Details = 'Length: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
+        'set-ea-oversized' = @{ Status = 'STATUS_SUCCESS';             Details = 'Length: 2064, 1: EaName: MINIMON, EaValueLength: 2048, EaValue: 0{64}' + $cut }
+        # the record has the length and no entry because the buffer NtSetEaFile gets is never committed, so the filter cannot copy it
+        'set-ea-reserved'  = @{ Status = 'STATUS_INVALID_USER_BUFFER'; Details = 'Length: 24' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
