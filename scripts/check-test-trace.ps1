@@ -98,6 +98,13 @@ $checks = [ordered]@{
     'IRP_MJ_NETWORK_QUERY_OPEN' = [ordered]@{
         'network-query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A' }
     }
+    'IRP_MJ_QUERY_EA' = [ordered]@{
+        'query-ea'             = @{ Status = 'STATUS_SUCCESS';        Details = 'Length: 1024, EaListLength: 0, Restart Scan, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
+        'query-ea-list'        = @{ Status = 'STATUS_SUCCESS';        Details = 'Length: 1024, EaListLength: 13, Restart Scan, EaList: MINIMON, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
+        'query-ea-list-padded' = @{ Status = 'STATUS_SUCCESS';        Details = 'Length: 1024, EaListLength: 300, Restart Scan, EaList: MINIMON, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
+        'query-ea-oversized'   = @{ Status = 'STATUS_SUCCESS';        Details = 'Length: 4096, EaListLength: 0, Restart Scan, 1: EaName: MINIMON, EaValueLength: 2048, EaValue: 0{64}' + $cut }
+        'query-ea-missing'     = @{ Status = 'STATUS_NO_EAS_ON_FILE'; Details = 'Length: 1024, EaListLength: 0, Restart Scan' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
