@@ -111,6 +111,9 @@ $checks = [ordered]@{
         # the record has the length and no entry because the buffer NtSetEaFile gets is never committed, so the filter cannot copy it
         'set-ea-reserved'  = @{ Status = 'STATUS_INVALID_USER_BUFFER'; Details = 'Length: 24' }
     }
+    'IRP_MJ_FLUSH_BUFFERS' = [ordered]@{
+        'flush' = @{ Status = 'STATUS_SUCCESS'; Minor = ''; Details = '' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
