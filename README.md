@@ -112,6 +112,7 @@ New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=MinifilterMonitor T
 ## Roadmap
 - Add a test executable that generates known file system activity
 - Refine named pipe and mailslot tracing
+- Improve correlation of operationa between altitudes
 
 ## License
 Copyright (C) 2026 belazr
