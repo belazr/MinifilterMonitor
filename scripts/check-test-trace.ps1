@@ -17,6 +17,7 @@ $cut = '\.\.\.'
 $hex = '0x[0-9A-F]+'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
 $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
+$entries = '1: \., 2: \.\., 3: entry1'
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $checks = [ordered]@{
@@ -128,6 +129,28 @@ $checks = [ordered]@{
     }
     'IRP_MJ_SET_VOLUME_INFORMATION' = [ordered]@{
         'set-volume-info-label' = @{ Status = 'STATUS_ACCESS_DENIED'; Details = 'Class: FileFsLabelInformation, Length: 18, VolumeLabel: MINIMON' }
+    }
+    'IRP_MJ_DIRECTORY_CONTROL' = [ordered]@{
+        'query-directory-info-directory'        = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-full'             = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileFullDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-both'             = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileBothDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-names'            = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileNamesInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-both'          = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdBothDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-full'          = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdFullDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-global-tx'     = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdGlobalTxDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-extd'          = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdExtdDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-extd-both'     = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdExtdBothDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-64-extd'       = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileId64ExtdDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-64-extd-both'  = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileId64ExtdBothDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-all-extd'      = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdAllExtdDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-id-all-extd-both' = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileIdAllExtdBothDirectoryInformation, Length: 4096, ' + $entries }
+        'query-directory-info-oversized'        = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileDirectoryInformation, Length: 4096, 1: \., 2: \.\., 3: entry1, 4: entry2, 5: entry3, 6: entry4, 7: entry5, ' + $cut }
+        'query-directory-info-single'           = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileDirectoryInformation, Length: 4096, Return Single Entry, 1: \.' }
+        'query-directory-info-filter'           = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_QUERY_DIRECTORY';            Details = 'Class: FileDirectoryInformation, Length: 4096, Filter: entry\*, 1: entry1' }
+        'notify-directory'                      = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY';    Details = 'Length: 4096, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
+        'notify-directory-watch-tree'           = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY';    Details = 'Length: 4096, Watch Tree, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
+        'notify-directory-ex-extended'          = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY_EX'; Details = 'Class: DirectoryNotifyExtendedInformation, Length: 4096, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
+        'notify-directory-ex-full'              = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY_EX'; Details = 'Class: DirectoryNotifyFullInformation, Length: 4096, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
     }
 }
 
