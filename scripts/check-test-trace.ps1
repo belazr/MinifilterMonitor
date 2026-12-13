@@ -126,6 +126,9 @@ $checks = [ordered]@{
         'query-volume-info-data-copy'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsDataCopyInformation, Length: 1024, NumberOfCopies: ' + $value }
         'query-volume-info-full-size-ex' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsFullSizeInformationEx, Length: 1024, ActualTotalAllocationUnits: ' + $value + ', ActualAvailableAllocationUnits: ' + $value + ', ActualPoolUnavailableAllocationUnits: ' + $value + ', CallerTotalAllocationUnits: ' + $value + ', CallerAvailableAllocationUnits: ' + $value + ', CallerPoolUnavailableAllocationUnits: ' + $value + ', UsedAllocationUnits: ' + $value + ', TotalReservedAllocationUnits: ' + $value + ', VolumeStorageReserveAllocationUnits: ' + $value + ', AvailableCommittedAllocationUnits: ' + $value + ', PoolAvailableAllocationUnits: ' + $value + ', SectorsPerAllocationUnit: ' + $value + ', BytesPerSector: ' + $value }
     }
+    'IRP_MJ_SET_VOLUME_INFORMATION' = [ordered]@{
+        'set-volume-info-label' = @{ Status = 'STATUS_ACCESS_DENIED'; Details = 'Class: FileFsLabelInformation, Length: 18, VolumeLabel: MINIMON' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
