@@ -18,6 +18,8 @@ $hex = '0x[0-9A-F]+'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
 $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
 $entries = '1: \., 2: \.\., 3: entry1'
+$granted = 'Read Access Granted\|Write Access Granted'
+$statistics = 'FileSystemType: ' + $value + ', Version: ' + $value + ', SizeOfCompleteStructure: ' + $value + ', UserFileReads: ' + $value + ', UserFileReadBytes: ' + $value + ', UserDiskReads: ' + $value + ', UserFileWrites: ' + $value + ', UserFileWriteBytes: ' + $value + ', UserDiskWrites: ' + $value + ', MetaDataReads: ' + $value + ', MetaDataReadBytes: ' + $value + ', MetaDataDiskReads: ' + $value + ', MetaDataWrites: ' + $value + ', MetaDataWriteBytes: ' + $value + ', MetaDataDiskWrites: ' + $value
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $checks = [ordered]@{
@@ -151,6 +153,24 @@ $checks = [ordered]@{
         'notify-directory-watch-tree'           = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY';    Details = 'Length: 4096, Watch Tree, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
         'notify-directory-ex-extended'          = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY_EX'; Details = 'Class: DirectoryNotifyExtendedInformation, Length: 4096, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
         'notify-directory-ex-full'              = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY_EX'; Details = 'Class: DirectoryNotifyFullInformation, Length: 4096, Filter: FILE_NOTIFY_CHANGE_FILE_NAME, 1: Action: Added, FileName: entry1' }
+    }
+    'IRP_MJ_FILE_SYSTEM_CONTROL' = [ordered]@{
+        'filesystem-get-compression'               = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_GET_COMPRESSION, InputBufferLength: 0, OutputBufferLength: 1024, ' + $granted + ', CompressionFormat: None' }
+        'filesystem-set-compression'               = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_SET_COMPRESSION, InputBufferLength: 2, OutputBufferLength: 1024, ' + $granted + ', CompressionFormat: Default' }
+        'filesystem-get-statistics'                = @{ Status = 'STATUS_BUFFER_OVERFLOW';        Details = 'Control: FSCTL_FILESYSTEM_GET_STATISTICS, InputBufferLength: 0, OutputBufferLength: 56, ' + $granted + ', ' + $statistics }
+        'filesystem-get-ntfs-volume-data'          = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_GET_NTFS_VOLUME_DATA, InputBufferLength: 0, OutputBufferLength: 1024, ' + $granted + ', VolumeSerialNumber: ' + $hex + ', NumberSectors: ' + $value + ', TotalClusters: ' + $value + ', FreeClusters: ' + $value + ', TotalReserved: ' + $value + ', BytesPerSector: ' + $value + ', BytesPerCluster: ' + $value + ', BytesPerFileRecordSegment: ' + $value + ', ClustersPerFileRecordSegment: ' + $value + ', MftValidDataLength: ' + $value + ', MftStartLcn: ' + $value + ', Mft2StartLcn: ' + $value + ', MftZoneStart: ' + $value + ', MftZoneEnd: ' + $value }
+        'filesystem-set-reparse-point'             = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_SET_REPARSE_POINT, InputBufferLength: 116, OutputBufferLength: 0, ' + $granted + ', ReparseTag: MOUNT_POINT, SubstituteName: \\\?\?\\C:\\MiniMonTest\.missing, PrintName: C:\\MiniMonTest\.missing' }
+        'filesystem-get-reparse-point'             = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_GET_REPARSE_POINT, InputBufferLength: 0, OutputBufferLength: 1024, ' + $granted + ', ReparseTag: MOUNT_POINT, SubstituteName: \\\?\?\\C:\\MiniMonTest\.missing, PrintName: C:\\MiniMonTest\.missing' }
+        'filesystem-delete-reparse-point'          = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_DELETE_REPARSE_POINT, InputBufferLength: 8, OutputBufferLength: 0, ' + $granted + ', ReparseTag: MOUNT_POINT' }
+        'filesystem-create-or-get-object-id'       = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_CREATE_OR_GET_OBJECT_ID, InputBufferLength: 0, OutputBufferLength: 1024, ' + $granted + ', ObjectId: ' + $value + ', BirthVolumeId: ' + $value + ', BirthObjectId: ' + $value + ', DomainId: ' + $value }
+        'filesystem-set-sparse'                    = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_SET_SPARSE, InputBufferLength: 1, OutputBufferLength: 1024, ' + $granted + ', SetSparse: True' }
+        'filesystem-set-zero-data'                 = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_SET_ZERO_DATA, InputBufferLength: 16, OutputBufferLength: 1024, ' + $granted + ', FileOffset: 0, BeyondFinalZero: 16' }
+        'filesystem-query-allocated-ranges'        = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_QUERY_ALLOCATED_RANGES, InputBufferLength: 16, OutputBufferLength: 1024, ' + $granted + ', FileOffset: 0, Length: 4587520, (\d+: FileOffset: ' + $value + ', Length: ' + $value + ', ){34}' + $cut }
+        'filesystem-read-file-usn-data'            = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_READ_FILE_USN_DATA, InputBufferLength: 4, OutputBufferLength: 1024, ' + $granted + ', MinMajorVersion: 3, MaxMajorVersion: 3, FileName: filesystem-read-file-usn-data, Usn: ' + $value + ', FileReferenceNumber: ' + $hex + ', ParentFileReferenceNumber: ' + $hex }
+        'filesystem-file-prefetch'                 = @{ Status = 'STATUS_ACCESS_DENIED';          Details = 'Control: FSCTL_FILE_PREFETCH, InputBufferLength: 24, OutputBufferLength: 1024, ' + $granted + ', Type: For Create Ex, Count: 1, Prefetch: 0x4D4D' }
+        'filesystem-query-persistent-volume-state' = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_QUERY_PERSISTENT_VOLUME_STATE, InputBufferLength: 16, OutputBufferLength: 1024, ' + $granted + ', VolumeFlags: None, FlagMask: PERSISTENT_VOLUME_STATE_SHORT_NAME_CREATION_DISABLED, Version: 1, VolumeFlags: ' + $value }
+        'filesystem-get-statistics-ex'             = @{ Status = 'STATUS_BUFFER_OVERFLOW';        Details = 'Control: FSCTL_FILESYSTEM_GET_STATISTICS_EX, InputBufferLength: 0, OutputBufferLength: 104, ' + $granted + ', ' + $statistics }
+        'filesystem-unknown-in-direct'             = @{ Status = 'STATUS_INVALID_DEVICE_REQUEST'; Details = 'Control: 0x93FFD \(Device: FILE_DEVICE_FILE_SYSTEM, Function: 4095, Method: METHOD_IN_DIRECT, Access: FILE_ANY_ACCESS\), InputBufferLength: 40, OutputBufferLength: 16, ' + $granted + ', InputBuffer: (4D){32}' + $cut + ', OutputBuffer: (6D){16}' }
     }
 }
 
