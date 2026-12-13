@@ -114,6 +114,18 @@ $checks = [ordered]@{
     'IRP_MJ_FLUSH_BUFFERS' = [ordered]@{
         'flush' = @{ Status = 'STATUS_SUCCESS'; Minor = ''; Details = '' }
     }
+    'IRP_MJ_QUERY_VOLUME_INFORMATION' = [ordered]@{
+        # VolumeCreationTime and VolumeLabel are optional because the record leaves out a creation time of zero and an empty label
+        'query-volume-info-volume'       = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsVolumeInformation, Length: 1024, (VolumeCreationTime: ' + $time + ', )?VolumeSerialNumber: [0-9A-F]{4}-[0-9A-F]{4}, SupportsObjects: ' + $value + '(, VolumeLabel: ' + $any + ')?' }
+        'query-volume-info-size'         = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsSizeInformation, Length: 1024, TotalAllocationUnits: ' + $value + ', AvailableAllocationUnits: ' + $value + ', SectorsPerAllocationUnit: ' + $value + ', BytesPerSector: ' + $value }
+        'query-volume-info-attribute'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsAttributeInformation, Length: 1024, FileSystemAttributes: ' + $value + ', MaximumComponentNameLength: ' + $value + ', FileSystemName: ' + $value }
+        'query-volume-info-control'      = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsControlInformation, Length: 1024, FreeSpaceStartFiltering: ' + $value + ', FreeSpaceThreshold: ' + $value + ', FreeSpaceStopFiltering: ' + $value + ', DefaultQuotaThreshold: ' + $value + ', DefaultQuotaLimit: ' + $value + ', FileSystemControlFlags: ' + $value }
+        'query-volume-info-full-size'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsFullSizeInformation, Length: 1024, TotalAllocationUnits: ' + $value + ', CallerAvailableAllocationUnits: ' + $value + ', ActualAvailableAllocationUnits: ' + $value + ', SectorsPerAllocationUnit: ' + $value + ', BytesPerSector: ' + $value }
+        'query-volume-info-object-id'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsObjectIdInformation, Length: 1024, ObjectId: ' + $value + ', ExtendedInfo: [0-9A-F]{64}' + $cut }
+        'query-volume-info-sector-size'  = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsSectorSizeInformation, Length: 1024, LogicalBytesPerSector: ' + $value + ', PhysicalBytesPerSectorForAtomicity: ' + $value + ', PhysicalBytesPerSectorForPerformance: ' + $value + ', FileSystemEffectivePhysicalBytesPerSectorForAtomicity: ' + $value + ', Flags: ' + $hex + ', ByteOffsetForSectorAlignment: ' + $value + ', ByteOffsetForPartitionAlignment: ' + $value }
+        'query-volume-info-data-copy'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsDataCopyInformation, Length: 1024, NumberOfCopies: ' + $value }
+        'query-volume-info-full-size-ex' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileFsFullSizeInformationEx, Length: 1024, ActualTotalAllocationUnits: ' + $value + ', ActualAvailableAllocationUnits: ' + $value + ', ActualPoolUnavailableAllocationUnits: ' + $value + ', CallerTotalAllocationUnits: ' + $value + ', CallerAvailableAllocationUnits: ' + $value + ', CallerPoolUnavailableAllocationUnits: ' + $value + ', UsedAllocationUnits: ' + $value + ', TotalReservedAllocationUnits: ' + $value + ', VolumeStorageReserveAllocationUnits: ' + $value + ', AvailableCommittedAllocationUnits: ' + $value + ', PoolAvailableAllocationUnits: ' + $value + ', SectorsPerAllocationUnit: ' + $value + ', BytesPerSector: ' + $value }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
