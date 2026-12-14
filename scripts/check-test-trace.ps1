@@ -23,6 +23,8 @@ $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteT
 $entries = '1: \., 2: \.\., 3: entry1'
 $granted = 'Read Access Granted\|Write Access Granted'
 $statistics = 'FileSystemType: ' + $value + ', Version: ' + $number + ', SizeOfCompleteStructure: ' + $number + ', UserFileReads: ' + $number + ', UserFileReadBytes: ' + $number + ', UserDiskReads: ' + $number + ', UserFileWrites: ' + $number + ', UserFileWriteBytes: ' + $number + ', UserDiskWrites: ' + $number + ', MetaDataReads: ' + $number + ', MetaDataReadBytes: ' + $number + ', MetaDataDiskReads: ' + $number + ', MetaDataWrites: ' + $number + ', MetaDataWriteBytes: ' + $number + ', MetaDataDiskWrites: ' + $number
+$volume = '\\Device\\[^\\;]+'
+$partition = '(, PartitionOrdinal: ' + $number + ')?, StartingOffset: ' + $number + ', PartitionLength: ' + $number + ', PartitionNumber: ' + $number + ', RewritePartition: ' + $boolean + ', IsServicePartition: ' + $boolean
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $checks = [ordered]@{
@@ -174,6 +176,21 @@ $checks = [ordered]@{
         'filesystem-query-persistent-volume-state' = @{ Status = 'STATUS_SUCCESS';                Details = 'Control: FSCTL_QUERY_PERSISTENT_VOLUME_STATE, InputBufferLength: 16, OutputBufferLength: 1024, ' + $granted + ', VolumeFlags: None, FlagMask: PERSISTENT_VOLUME_STATE_SHORT_NAME_CREATION_DISABLED, Version: 1, VolumeFlags: ' + $value }
         'filesystem-get-statistics-ex'             = @{ Status = 'STATUS_BUFFER_OVERFLOW';        Details = 'Control: FSCTL_FILESYSTEM_GET_STATISTICS_EX, InputBufferLength: 0, OutputBufferLength: 104, ' + $granted + ', ' + $statistics }
         'filesystem-unknown-in-direct'             = @{ Status = 'STATUS_INVALID_DEVICE_REQUEST'; Details = 'Control: 0x93FFD \(Device: FILE_DEVICE_FILE_SYSTEM, Function: 4095, Method: METHOD_IN_DIRECT, Access: FILE_ANY_ACCESS\), InputBufferLength: 40, OutputBufferLength: 16, ' + $granted + ', InputBuffer: (4D){32}' + $cut + ', OutputBuffer: (6D){16}' }
+    }
+    # Name is given for all operations because they are sent on a volume handle, so the records have the name of the volume
+    'IRP_MJ_DEVICE_CONTROL' = [ordered]@{
+        'deviceio-get-drive-geometry'      = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY, InputBufferLength: 0, OutputBufferLength: 1024, Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number; Name = $volume }
+        'deviceio-get-drive-geometry-ex'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, InputBufferLength: 0, OutputBufferLength: 1024, Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number + ', DiskSize: ' + $number; Name = $volume }
+        'deviceio-get-partition-info-ex'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_PARTITION_INFO_EX, InputBufferLength: 0, OutputBufferLength: 1024, PartitionStyle: (MBR' + $partition + ', PartitionType: ' + $hex + ', BootIndicator: ' + $boolean + ', RecognizedPartition: ' + $boolean + ', HiddenSectors: ' + $number + ', PartitionId: ' + $guid + '|GPT' + $partition + ', PartitionType: ' + $guid + ', PartitionId: ' + $guid + ', Attributes: ' + $hex + '(, Name: ' + $any + ')?|RAW' + $partition + ')'; Name = $volume }
+        'deviceio-get-disk-attributes'     = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DISK_ATTRIBUTES, InputBufferLength: 0, OutputBufferLength: 1024, Version: ' + $number + ', Attributes: ' + $value; Name = $volume }
+        'deviceio-get-hotplug-info'        = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_STORAGE_GET_HOTPLUG_INFO, InputBufferLength: 0, OutputBufferLength: 1024, Size: ' + $number + ', MediaRemovable: ' + $boolean + ', MediaHotplug: ' + $boolean + ', DeviceHotplug: ' + $boolean + ', WriteCacheEnableOverride: ' + $boolean; Name = $volume }
+        'deviceio-get-device-number'       = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_STORAGE_GET_DEVICE_NUMBER, InputBufferLength: 0, OutputBufferLength: 1024, DeviceType: ' + $value + ', DeviceNumber: ' + $number + ', PartitionNumber: (\d+|n/a)'; Name = $volume }
+        'deviceio-get-device-number-ex'    = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_STORAGE_GET_DEVICE_NUMBER_EX, InputBufferLength: 0, OutputBufferLength: 1024, Version: ' + $number + ', Size: ' + $number + ', Flags: ' + $value + ', DeviceType: ' + $value + ', DeviceNumber: ' + $number + ', DeviceGuid: ' + $guid + ', PartitionNumber: (\d+|n/a)'; Name = $volume }
+        'deviceio-query-property'          = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_STORAGE_QUERY_PROPERTY, InputBufferLength: 12, OutputBufferLength: 1024, PropertyId: StorageDeviceProperty, QueryType: PropertyStandardQuery, Version: ' + $number + ', Size: ' + $number; Name = $volume }
+        'deviceio-get-volume-disk-extents' = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, InputBufferLength: 0, OutputBufferLength: 1024, NumberOfDiskExtents: ' + $number + ', 1: DiskNumber: ' + $number + ', StartingOffset: ' + $number + ', ExtentLength: ' + $number + '(, \d+: DiskNumber: ' + $number + ', StartingOffset: ' + $number + ', ExtentLength: ' + $number + ')*'; Name = $volume }
+        'deviceio-is-dynamic'              = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_VOLUME_IS_DYNAMIC, InputBufferLength: 0, OutputBufferLength: 1024, IsDynamic: ' + $boolean; Name = $volume }
+        'deviceio-is-csv'                  = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_VOLUME_IS_CSV, InputBufferLength: 0, OutputBufferLength: 1024, IsCsv: ' + $boolean; Name = $volume }
+        'deviceio-query-device-name'       = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_MOUNTDEV_QUERY_DEVICE_NAME, InputBufferLength: 0, OutputBufferLength: 1024, Name: ' + $volume; Name = $volume }
     }
 }
 
