@@ -201,6 +201,12 @@ $checks = [ordered]@{
         'lock-key' = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_LOCK';          Details = 'Exclusive: True, Offset: 0, Length: 16, Key: 0x4D4D, Fail Immediately: True' }
         'unlock'   = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_UNLOCK_SINGLE'; Details = 'Offset: 0, Length: 16' }
     }
+    'IRP_MJ_QUERY_SECURITY' = [ordered]@{
+        # Details is quoted because the descriptor contains semicolons
+        'query-security'          = @{ Status = 'STATUS_SUCCESS';         Details = '"Information: Owner\|Group\|DACL, Length: 1024, Descriptor: O:' + $value + 'G:' + $value + 'D:[^"]*\([^"]+\)"' }
+        # the record has STATUS_BUFFER_OVERFLOW because the I/O manager turns it into STATUS_BUFFER_TOO_SMALL only for the caller
+        'query-security-overflow' = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Information: Owner\|Group\|DACL, Length: 8' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
