@@ -25,6 +25,7 @@ $stat = 'FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, 
 $entries = '1: \., 2: \.\., 3: entry1'
 $granted = 'Read Access Granted\|Write Access Granted'
 $statistics = 'FileSystemType: ' + $value + ', Version: ' + $number + ', SizeOfCompleteStructure: ' + $number + ', UserFileReads: ' + $number + ', UserFileReadBytes: ' + $number + ', UserDiskReads: ' + $number + ', UserFileWrites: ' + $number + ', UserFileWriteBytes: ' + $number + ', UserDiskWrites: ' + $number + ', MetaDataReads: ' + $number + ', MetaDataReadBytes: ' + $number + ', MetaDataDiskReads: ' + $number + ', MetaDataWrites: ' + $number + ', MetaDataWriteBytes: ' + $number + ', MetaDataDiskWrites: ' + $number
+$geometry = 'Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number
 $volume = '\\Device\\[^\\;]+'
 $partition = '(, PartitionOrdinal: ' + $number + ')?, StartingOffset: ' + $number + ', PartitionLength: ' + $number + ', PartitionNumber: ' + $number + ', RewritePartition: ' + $boolean + ', IsServicePartition: ' + $boolean
 
@@ -181,8 +182,8 @@ $checks = [ordered]@{
     }
     # Name is given for all operations because they are sent on a volume handle, so the records have the name of the volume
     'IRP_MJ_DEVICE_CONTROL' = [ordered]@{
-        'deviceio-get-drive-geometry'      = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY, InputBufferLength: 0, OutputBufferLength: 1024, Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number; Name = $volume }
-        'deviceio-get-drive-geometry-ex'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, InputBufferLength: 0, OutputBufferLength: 1024, Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number + ', DiskSize: ' + $number; Name = $volume }
+        'deviceio-get-drive-geometry'      = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY, InputBufferLength: 0, OutputBufferLength: 1024, ' + $geometry; Name = $volume }
+        'deviceio-get-drive-geometry-ex'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, InputBufferLength: 0, OutputBufferLength: 1024, ' + $geometry + ', DiskSize: ' + $number; Name = $volume }
         # PartitionOrdinal and Name are optional because the record leaves out an ordinal of zero and an empty name
         'deviceio-get-partition-info-ex'   = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_PARTITION_INFO_EX, InputBufferLength: 0, OutputBufferLength: 1024, PartitionStyle: (MBR' + $partition + ', PartitionType: ' + $hex + ', BootIndicator: ' + $boolean + ', RecognizedPartition: ' + $boolean + ', HiddenSectors: ' + $number + ', PartitionId: ' + $guid + '|GPT' + $partition + ', PartitionType: ' + $guid + ', PartitionId: ' + $guid + ', Attributes: ' + $hex + '(, Name: ' + $any + ')?|RAW' + $partition + ')'; Name = $volume }
         'deviceio-get-disk-attributes'     = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_DISK_GET_DISK_ATTRIBUTES, InputBufferLength: 0, OutputBufferLength: 1024, Version: ' + $number + ', Attributes: ' + $value; Name = $volume }
