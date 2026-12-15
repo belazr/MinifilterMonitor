@@ -192,6 +192,11 @@ $checks = [ordered]@{
         'deviceio-is-csv'                  = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_VOLUME_IS_CSV, InputBufferLength: 0, OutputBufferLength: 1024, IsCsv: ' + $boolean; Name = $volume }
         'deviceio-query-device-name'       = @{ Status = 'STATUS_SUCCESS'; Details = 'Control: IOCTL_MOUNTDEV_QUERY_DEVICE_NAME, InputBufferLength: 0, OutputBufferLength: 1024, Name: ' + $volume; Name = $volume }
     }
+    'IRP_MJ_LOCK_CONTROL' = [ordered]@{
+        'lock'     = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_LOCK';          Details = 'Exclusive: True, Offset: 0, Length: 16, Fail Immediately: True' }
+        'lock-key' = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_LOCK';          Details = 'Exclusive: True, Offset: 0, Length: 16, Key: 0x4D4D, Fail Immediately: True' }
+        'unlock'   = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_UNLOCK_SINGLE'; Details = 'Offset: 0, Length: 16' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
