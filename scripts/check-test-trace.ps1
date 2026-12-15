@@ -72,7 +72,7 @@ $checks = [ordered]@{
         'query-info-id'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileIdInformation, Length: 1024, VolumeSerialNumber: ' + $hex + ', FileId: ' + $hex }
         'query-info-desired-storage-class' = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileDesiredStorageClassInformation, Length: 1024, Class: ' + $value + ', Flags: ' + $value }
         'query-info-stat'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
-        'query-info-stat-lx'               = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatLxInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value + $any }
+        'query-info-stat-lx'               = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatLxInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
         'query-info-case-sensitive'        = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileCaseSensitiveInformation, Length: 1024, CaseSensitiveDir: False' }
         'query-info-storage-reserve-id'    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStorageReserveIdInformation, Length: 1024, StorageReserveId: ' + $value }
         'query-info-known-folder'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileKnownFolderInformation, Length: 1024, Type: ' + $value }
