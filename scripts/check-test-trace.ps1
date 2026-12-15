@@ -19,6 +19,7 @@ $boolean = '(True|False)'
 $hex = '0x[0-9A-F]+'
 $guid = '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
+$directory = $any + '\\MiniMonTest\.tmp\\'
 $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
 $entries = '1: \., 2: \.\., 3: entry1'
 $granted = 'Read Access Granted\|Write Access Granted'
@@ -37,7 +38,7 @@ $checks = [ordered]@{
         # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
         'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = '(?!' + $any + 'OpenResult: )' + $any; ReparseTag = 'MOUNT_POINT' }
         # Name is given because the record does not end in the operation name
-        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=[^;]{512}' + $cut + ';)' + $any + '\\MiniMonTest\.tmp\\create-long-name\\' + $any + $cut }
+        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=[^;]{512}' + $cut + ';)' + $directory + 'create-long-name\\' + $any + $cut }
     }
     'IRP_MJ_READ' = [ordered]@{
         'read'             = @{ Status = 'STATUS_SUCCESS';     Minor = 'IRP_MN_NORMAL'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
@@ -59,10 +60,10 @@ $checks = [ordered]@{
         'query-info-standard'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStandardInformation, Length: ' + $number + ', AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False' }
         'query-info-internal'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileInternalInformation, Length: 1024, IndexNumber: ' + $hex }
         'query-info-ea'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileEaInformation, Length: 1024, EaSize: 0' }
-        'query-info-name'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNameInformation, Length: 1024, Name: ' + $any + '\\MiniMonTest\.tmp\\query-info-name' }
+        'query-info-name'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNameInformation, Length: 1024, Name: ' + $directory + 'query-info-name' }
         'query-info-name-overflow'         = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Class: FileNameInformation, Length: 8, Name: \\[^;]' + $cut }
         'query-info-position'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FilePositionInformation, Length: 1024, CurrentByteOffset: 0' }
-        'query-info-all'                   = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileAllInformation, Length: 1024, ' + $times + ', FileAttributes: A, AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False, IndexNumber: ' + $hex + ', EaSize: 0, Access: ' + $any + 'CurrentByteOffset: 0, ' + $any + 'AlignmentRequirement: ' + $number + ', Name: ' + $any + '\\MiniMonTest\.tmp\\query-info-all' }
+        'query-info-all'                   = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileAllInformation, Length: 1024, ' + $times + ', FileAttributes: A, AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False, IndexNumber: ' + $hex + ', EaSize: 0, Access: ' + $any + 'CurrentByteOffset: 0, ' + $any + 'AlignmentRequirement: ' + $number + ', Name: ' + $directory + 'query-info-all' }
         'query-info-stream'                = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStreamInformation, Length: 1024, StreamName: ::\$DATA, StreamSize: 0, StreamAllocationSize: 0' }
         'query-info-compression'           = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileCompressionInformation, Length: 1024, CompressedFileSize: 0, CompressionFormat: None' }
         'query-info-network-open'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNetworkOpenInformation, Length: 1024, ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A' }
@@ -81,9 +82,9 @@ $checks = [ordered]@{
     'IRP_MJ_SET_INFORMATION' = [ordered]@{
         'set-info-basic'                 = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileBasicInformation, Length: 40, FileAttributes: H' }
         # Length is left open because it includes the size of the target path
-        'set-info-rename'                = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformation, Length: ' + $number + ', ReplaceIfExists: True, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-rename-target' }
+        'set-info-rename'                = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformation, Length: ' + $number + ', ReplaceIfExists: True, FileName: ' + $directory + 'set-info-rename-target' }
         # Length is left open because it includes the size of the target path
-        'set-info-link'                  = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformation, Length: ' + $number + ', ReplaceIfExists: True, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-link-target' }
+        'set-info-link'                  = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformation, Length: ' + $number + ', ReplaceIfExists: True, FileName: ' + $directory + 'set-info-link-target' }
         'set-info-disposition'           = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDispositionInformation, Length: 1, Delete: True' }
         'set-info-position'              = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FilePositionInformation, Length: 8, CurrentByteOffset: 8' }
         'set-info-allocation'            = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileAllocationInformation, Length: 8, AllocationSize: 4096' }
@@ -92,11 +93,11 @@ $checks = [ordered]@{
         'set-info-short-name'            = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileShortNameInformation, Length: 16, FileName: MIMO~1' }
         'set-info-disposition-ex'        = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDispositionInformationEx, Length: 4, Flags: Delete' }
         # Length is left open because it includes the size of the target path
-        'set-info-rename-ex'             = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformationEx, Length: ' + $number + ', Flags: POSIX Semantics, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-rename-ex-target' }
+        'set-info-rename-ex'             = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileRenameInformationEx, Length: ' + $number + ', Flags: POSIX Semantics, FileName: ' + $directory + 'set-info-rename-ex-target' }
         'set-info-desired-storage-class' = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileDesiredStorageClassInformation, Length: 8, Class: FileStorageTierClassCapacity, Flags: None' }
         'set-info-case-sensitive'        = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileCaseSensitiveInformation, Length: 4, CaseSensitiveDir: True' }
         # Length is left open because it includes the size of the target path
-        'set-info-link-ex'               = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformationEx, Length: ' + $number + ', Flags: POSIX Semantics, FileName: ' + $any + '\\MiniMonTest\.tmp\\set-info-link-ex-target' }
+        'set-info-link-ex'               = @{ Status = 'STATUS_SUCCESS';                        Details = 'Class: FileLinkInformationEx, Length: ' + $number + ', Flags: POSIX Semantics, FileName: ' + $directory + 'set-info-link-ex-target' }
         'set-info-storage-reserve-id'    = @{ Status = 'STATUS_STORAGE_RESERVE_DOES_NOT_EXIST'; Details = 'Class: FileStorageReserveIdInformation, Length: 4, StorageReserveId: StorageReserveIdSoft' }
         'set-info-known-folder'          = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileKnownFolderInformation, Length: 4, Type: KnownFolderDocuments' }
     }
@@ -211,7 +212,7 @@ foreach ($major in $checks.Keys) {
         $patterns = @{ Major = $major } + $checks[$major][$name]
 
         if (-not $patterns.ContainsKey('Name')) {
-            $patterns.Name = $any + '\\MiniMonTest\.tmp\\' + $name
+            $patterns.Name = $directory + $name
         }
 
         $checkCount++
