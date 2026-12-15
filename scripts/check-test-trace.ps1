@@ -21,6 +21,7 @@ $guid = '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
 $directory = $any + '\\MiniMonTest\.tmp\\'
 $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
+$stat = 'FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value
 $entries = '1: \., 2: \.\., 3: entry1'
 $granted = 'Read Access Granted\|Write Access Granted'
 $statistics = 'FileSystemType: ' + $value + ', Version: ' + $number + ', SizeOfCompleteStructure: ' + $number + ', UserFileReads: ' + $number + ', UserFileReadBytes: ' + $number + ', UserDiskReads: ' + $number + ', UserFileWrites: ' + $number + ', UserFileWriteBytes: ' + $number + ', UserDiskWrites: ' + $number + ', MetaDataReads: ' + $number + ', MetaDataReadBytes: ' + $number + ', MetaDataDiskReads: ' + $number + ', MetaDataWrites: ' + $number + ', MetaDataWriteBytes: ' + $number + ', MetaDataDiskWrites: ' + $number
@@ -72,8 +73,8 @@ $checks = [ordered]@{
         'query-info-standard-link'         = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStandardLinkInformation, Length: 1024, NumberOfAccessibleLinks: 1, TotalNumberOfLinks: 1, DeletePending: False, Directory: False' }
         'query-info-id'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileIdInformation, Length: 1024, VolumeSerialNumber: ' + $hex + ', FileId: ' + $hex }
         'query-info-desired-storage-class' = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileDesiredStorageClassInformation, Length: 1024, Class: ' + $value + ', Flags: ' + $value }
-        'query-info-stat'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
-        'query-info-stat-lx'               = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatLxInformation, Length: 1024, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
+        'query-info-stat'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatInformation, Length: 1024, ' + $stat }
+        'query-info-stat-lx'               = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStatLxInformation, Length: 1024, ' + $stat }
         'query-info-case-sensitive'        = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileCaseSensitiveInformation, Length: 1024, CaseSensitiveDir: False' }
         'query-info-storage-reserve-id'    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStorageReserveIdInformation, Length: 1024, StorageReserveId: ' + $value }
         'query-info-known-folder'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileKnownFolderInformation, Length: 1024, Type: ' + $value }
@@ -102,7 +103,7 @@ $checks = [ordered]@{
         'set-info-known-folder'          = @{ Status = 'STATUS_INVALID_PARAMETER';              Details = 'Class: FileKnownFolderInformation, Length: 4, Type: KnownFolderDocuments' }
     }
     'IRP_MJ_QUERY_OPEN' = [ordered]@{
-        'query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileStatInformation, FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value }
+        'query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = 'Class: FileStatInformation, ' + $stat }
     }
     'IRP_MJ_NETWORK_QUERY_OPEN' = [ordered]@{
         'network-query-open-info' = @{ Status = 'STATUS_SUCCESS'; Details = $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A' }
