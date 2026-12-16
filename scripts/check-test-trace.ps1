@@ -28,6 +28,7 @@ $statistics = 'FileSystemType: ' + $value + ', Version: ' + $number + ', SizeOfC
 $geometry = 'Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number
 $volume = '\\Device\\[^\\;]+'
 $partition = '(, PartitionOrdinal: ' + $number + ')?, StartingOffset: ' + $number + ', PartitionLength: ' + $number + ', PartitionNumber: ' + $number + ', RewritePartition: ' + $boolean + ', IsServicePartition: ' + $boolean
+$sid = 'S-1-5-21-3664179068-802908425-4097507119-1001'
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $checks = [ordered]@{
@@ -210,6 +211,10 @@ $checks = [ordered]@{
     'IRP_MJ_SET_SECURITY' = [ordered]@{
         # Details is quoted because the descriptor contains semicolons
         'set-security' = @{ Status = 'STATUS_SUCCESS'; Details = '"Information: DACL, Descriptor: D:\(A;;FA;;;WD\)"' }
+    }
+    'IRP_MJ_QUERY_QUOTA' = [ordered]@{
+        # ChangeTime is optional because the record leaves out a change time of zero
+        'query-quota' = @{ Status = 'STATUS_SUCCESS'; Details = 'Length: 256, SidListLength: 36, Return Single Entry, SidList: ' + $sid + ', 1: Sid: ' + $sid + '(, ChangeTime: ' + $time + ')?, QuotaUsed: ' + $number + ', QuotaThreshold: ' + $number + ', QuotaLimit: ' + $number }
     }
 }
 
