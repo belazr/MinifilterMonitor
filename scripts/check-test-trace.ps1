@@ -216,6 +216,9 @@ $checks = [ordered]@{
         # ChangeTime is optional because the record leaves out a change time of zero
         'query-quota' = @{ Status = 'STATUS_SUCCESS'; Details = 'Length: 256, SidListLength: 36, Return Single Entry, SidList: ' + $sid + ', 1: Sid: ' + $sid + '(, ChangeTime: ' + $time + ')?, QuotaUsed: ' + $number + ', QuotaThreshold: ' + $number + ', QuotaLimit: ' + $number }
     }
+    'IRP_MJ_SET_QUOTA' = [ordered]@{
+        'set-quota' = @{ Status = 'STATUS_ACCESS_DENIED'; Details = 'Length: 72, 1: Sid: ' + $sid + ', QuotaUsed: 0, QuotaThreshold: 0, QuotaLimit: -2' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
