@@ -219,6 +219,10 @@ $checks = [ordered]@{
     'IRP_MJ_SET_QUOTA' = [ordered]@{
         'set-quota' = @{ Status = 'STATUS_ACCESS_DENIED'; Details = 'Length: 72, 1: Sid: ' + $sid + ', QuotaUsed: 0, QuotaThreshold: 0, QuotaLimit: -2' }
     }
+    'IRP_MJ_ACQUIRE_FOR_SECTION_SYNCHRONIZATION' = [ordered]@{
+        # the record has STATUS_FILE_LOCKED_WITH_WRITERS because the target is open for writing, NtCreateSection itself returns STATUS_SUCCESS
+        'section' = @{ Status = 'STATUS_FILE_LOCKED_WITH_WRITERS'; Details = 'SyncType: SyncTypeCreateSection, PageProtection: PAGE_READWRITE, AllocationAttributes: SEC_COMMIT' }
+    }
 }
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
