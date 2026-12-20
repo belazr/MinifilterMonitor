@@ -11,8 +11,8 @@ if (-not (Test-Path -LiteralPath $TracePath -PathType Leaf)) {
     exit 1
 }
 
-$any = '[^;]*'
-$value = '[^,;]+'
+$any = '.*'
+$value = '[^,]+'
 $cut = '\.\.\.'
 $number = '-?\d+'
 $boolean = '(True|False)'
@@ -26,12 +26,12 @@ $entries = '1: \., 2: \.\., 3: entry1'
 $granted = 'Read Access Granted\|Write Access Granted'
 $statistics = 'FileSystemType: ' + $value + ', Version: ' + $number + ', SizeOfCompleteStructure: ' + $number + ', UserFileReads: ' + $number + ', UserFileReadBytes: ' + $number + ', UserDiskReads: ' + $number + ', UserFileWrites: ' + $number + ', UserFileWriteBytes: ' + $number + ', UserDiskWrites: ' + $number + ', MetaDataReads: ' + $number + ', MetaDataReadBytes: ' + $number + ', MetaDataDiskReads: ' + $number + ', MetaDataWrites: ' + $number + ', MetaDataWriteBytes: ' + $number + ', MetaDataDiskWrites: ' + $number
 $geometry = 'Cylinders: ' + $number + ', MediaType: ' + $value + ', TracksPerCylinder: ' + $number + ', SectorsPerTrack: ' + $number + ', BytesPerSector: ' + $number
-$volume = '\\Device\\[^\\;]+'
+$volume = '\\Device\\[^\\]+'
 $partition = '(, PartitionOrdinal: ' + $number + ')?, StartingOffset: ' + $number + ', PartitionLength: ' + $number + ', PartitionNumber: ' + $number + ', RewritePartition: ' + $boolean + ', IsServicePartition: ' + $boolean
 $sid = 'S-1-5-21-3664179068-802908425-4097507119-1001'
 
 # what the record of each operation of the test executable must show, grouped by the major of the record
-$checks = [ordered]@{
+$operationChecks = [ordered]@{
     'IRP_MJ_CREATE' = [ordered]@{
         'create-new'           = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created' }
         'create-open-missing'  = @{ Status = 'STATUS_OBJECT_NAME_NOT_FOUND'; Details = $any + 'Disposition: Open, ' + $any }
@@ -41,7 +41,7 @@ $checks = [ordered]@{
         # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
         'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = '(?!' + $any + 'OpenResult: )' + $any; ReparseTag = 'MOUNT_POINT' }
         # Name is given because the record does not end in the operation name
-        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=[^;]{512}' + $cut + ';)' + $directory + 'create-long-name\\' + $any + $cut }
+        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=.{512}' + $cut + '$)' + $directory + 'create-long-name\\' + $any + $cut }
     }
     'IRP_MJ_READ' = [ordered]@{
         'read'             = @{ Status = 'STATUS_SUCCESS';     Minor = 'IRP_MN_NORMAL'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
@@ -64,7 +64,7 @@ $checks = [ordered]@{
         'query-info-internal'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileInternalInformation, Length: 1024, IndexNumber: ' + $hex }
         'query-info-ea'                    = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileEaInformation, Length: 1024, EaSize: 0' }
         'query-info-name'                  = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileNameInformation, Length: 1024, Name: ' + $directory + 'query-info-name' }
-        'query-info-name-overflow'         = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Class: FileNameInformation, Length: 8, Name: \\[^;]' + $cut }
+        'query-info-name-overflow'         = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Class: FileNameInformation, Length: 8, Name: \\.' + $cut }
         'query-info-position'              = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FilePositionInformation, Length: 1024, CurrentByteOffset: 0' }
         'query-info-all'                   = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileAllInformation, Length: 1024, ' + $times + ', FileAttributes: A, AllocationSize: 0, EndOfFile: 0, NumberOfLinks: 1, DeletePending: False, Directory: False, IndexNumber: ' + $hex + ', EaSize: 0, Access: ' + $any + 'CurrentByteOffset: 0, ' + $any + 'AlignmentRequirement: ' + $number + ', Name: ' + $directory + 'query-info-all' }
         'query-info-stream'                = @{ Status = 'STATUS_SUCCESS';         Details = 'Class: FileStreamInformation, Length: 1024, StreamName: ::\$DATA, StreamSize: 0, StreamAllocationSize: 0' }
@@ -203,14 +203,12 @@ $checks = [ordered]@{
         'unlock'   = @{ Status = 'STATUS_SUCCESS'; Minor = 'IRP_MN_UNLOCK_SINGLE'; Details = 'Offset: 0, Length: 16' }
     }
     'IRP_MJ_QUERY_SECURITY' = [ordered]@{
-        # Details is quoted because the descriptor contains semicolons
-        'query-security'          = @{ Status = 'STATUS_SUCCESS';         Details = '"Information: Owner\|Group\|DACL, Length: 1024, Descriptor: O:' + $value + 'G:' + $value + 'D:[^"]*\([^"]+\)"' }
+        'query-security'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Information: Owner\|Group\|DACL, Length: 1024, Descriptor: O:' + $value + 'G:' + $value + 'D:.*\(.+\)' }
         # the record has STATUS_BUFFER_OVERFLOW because the I/O manager turns it into STATUS_BUFFER_TOO_SMALL only for the caller
         'query-security-overflow' = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Information: Owner\|Group\|DACL, Length: 8' }
     }
     'IRP_MJ_SET_SECURITY' = [ordered]@{
-        # Details is quoted because the descriptor contains semicolons
-        'set-security' = @{ Status = 'STATUS_SUCCESS'; Details = '"Information: DACL, Descriptor: D:\(A;;FA;;;WD\)"' }
+        'set-security' = @{ Status = 'STATUS_SUCCESS'; Details = 'Information: DACL, Descriptor: D:\(A;;FA;;;WD\)' }
     }
     'IRP_MJ_QUERY_QUOTA' = [ordered]@{
         # ChangeTime is optional because the record leaves out a change time of zero
@@ -225,56 +223,75 @@ $checks = [ordered]@{
     }
 }
 
-$lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
-$columns = $lines[0] -split ';'
-$checkCount = 0
-$failedCount = 0
+function Test-RecordMatch($record, $columnPatterns) {
 
-foreach ($major in $checks.Keys) {
+    foreach ($column in $columnPatterns.Keys) {
 
-    foreach ($name in $checks[$major].Keys) {
-        $patterns = @{ Major = $major } + $checks[$major][$name]
+        # the pattern is anchored because it has to match the whole value of the column
+        if ($record.$column -cnotmatch ('^(?:' + $columnPatterns[$column] + ')$')) {
 
-        if (-not $patterns.ContainsKey('Name')) {
-            $patterns.Name = $directory + $name
+            return $false
         }
 
-        $checkCount++
-        $missing = @($patterns.Keys | Where-Object { $_ -notin $columns })
+    }
 
-        if ($missing) {
-            Write-Host "FAIL: $name, the header has no $($missing -join ', ') column"
-            $failedCount++
+    return $true
+}
 
-            continue
-        }
+function Test-OperationChecks($records) {
 
-        $columnPatterns = foreach ($column in $columns) {
+    foreach ($major in $operationChecks.Keys) {
+        $majorRecords = @($records | Where-Object { $_.Major -ceq $major })
 
-            if ($patterns.ContainsKey($column)) {
-                $patterns[$column]
-            }
-            else {
-                $any
+        foreach ($name in $operationChecks[$major].Keys) {
+            $columnPatterns = $operationChecks[$major][$name].Clone()
+
+            if (-not $columnPatterns.ContainsKey('Name')) {
+                $columnPatterns.Name = $directory + $name
             }
 
-        }
+            $matchingRecords = @($majorRecords | Where-Object { Test-RecordMatch $_ $columnPatterns })
+            $failure = ''
 
-        $recordPattern = '^' + ($columnPatterns -join ';') + '$'
+            if (-not $matchingRecords.Count) {
+                $failure = 'no record matches'
+            }
 
-        if ($lines -cmatch $recordPattern) {
-            Write-Host "PASS: $name"
-        }
-        else {
-            Write-Host "FAIL: $name"
-            $failedCount++
+            [pscustomobject]@{ Check = $name; Failure = $failure }
         }
 
     }
 
 }
 
-Write-Host "Checks: $checkCount, failed: $failedCount"
+$lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
+$columns = $lines[0] -split ';'
+$checkedColumns = @('Major', 'Name') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) | Select-Object -Unique
+$missingColumns = @($checkedColumns | Where-Object { $_ -notin $columns })
+
+if ($missingColumns.Count) {
+    Write-Host "The trace has no $($missingColumns -join ', ') column"
+
+    exit 1
+}
+
+$records = @($lines | ConvertFrom-Csv -Delimiter ';')
+$results = @(Test-OperationChecks $records)
+$failedCount = 0
+
+foreach ($result in $results) {
+
+    if ($result.Failure) {
+        Write-Host "FAIL: $($result.Check), $($result.Failure)"
+        $failedCount++
+    }
+    else {
+        Write-Host "PASS: $($result.Check)"
+    }
+
+}
+
+Write-Host "Checks: $($results.Count), failed: $failedCount"
 
 if ($failedCount) {
 
