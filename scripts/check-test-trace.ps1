@@ -264,9 +264,34 @@ function Test-OperationChecks($records) {
 
 }
 
+# what no record of the trace may show
+$absenceChecks = [ordered]@{
+    'no raw sentinel offset'                    = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
+    'no bare buffer label'                      = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
+    'no bare Descriptor label'                  = @{ Details = $any + 'Descriptor: ' }
+    'no bare Prefetch label'                    = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
+    'no change notify entry with an empty name' = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
+}
+
+function Test-AbsenceChecks($records) {
+
+    foreach ($name in $absenceChecks.Keys) {
+        $columnPatterns = $absenceChecks[$name]
+        $matchingRecords = @($records | Where-Object { Test-RecordMatch $_ $columnPatterns })
+        $failure = ''
+
+        if ($matchingRecords.Count) {
+            $failure = "$($matchingRecords.Count) records, the first is $($matchingRecords[0].SeqNum)"
+        }
+
+        [pscustomobject]@{ Check = $name; Failure = $failure }
+    }
+
+}
+
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
 $columns = $lines[0] -split ';'
-$checkedColumns = @('Major', 'Name') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) | Select-Object -Unique
+$checkedColumns = @('Major', 'Name', 'SeqNum') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) + @($absenceChecks.Values | ForEach-Object { $_.Keys }) | Select-Object -Unique
 $missingColumns = @($checkedColumns | Where-Object { $_ -notin $columns })
 
 if ($missingColumns.Count) {
@@ -276,7 +301,7 @@ if ($missingColumns.Count) {
 }
 
 $records = @($lines | ConvertFrom-Csv -Delimiter ';')
-$results = @(Test-OperationChecks $records)
+$results = @(Test-OperationChecks $records) + @(Test-AbsenceChecks $records)
 $failedCount = 0
 
 foreach ($result in $results) {
