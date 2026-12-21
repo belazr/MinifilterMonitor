@@ -268,7 +268,7 @@ function Test-OperationChecks($records) {
 $absenceChecks = [ordered]@{
     'no raw sentinel offset'                    = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
     'no bare buffer label'                      = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
-    'no bare Descriptor label'                  = @{ Details = $any + 'Descriptor: ' }
+    'no bare Descriptor label'                  = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
     'no bare Prefetch label'                    = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
     'no change notify entry with an empty name' = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
 }
@@ -289,9 +289,35 @@ function Test-AbsenceChecks($records) {
 
 }
 
+# what a column must show in every record of the trace
+$columnChecks = [ordered]@{
+    RequestorMode  = 'User|Kernel'
+    IoPriorityHint = 'Very Low|Low|Normal|High|Critical'
+    PreOpIrql      = 'Passive|APC|Dispatch'
+    PostOpIrql     = 'Passive|APC|Dispatch'
+}
+
+function Test-ColumnChecks($records) {
+    # a transaction record is left out because the client fills none of these columns for it
+    $nonTransactionRecords = @($records | Where-Object { $_.Opr -cne 'TX' })
+
+    foreach ($column in $columnChecks.Keys) {
+        $columnPatterns = @{ $column = $columnChecks[$column] }
+        $failingRecords = @($nonTransactionRecords | Where-Object { -not (Test-RecordMatch $_ $columnPatterns) })
+        $failure = ''
+
+        if ($failingRecords.Count) {
+            $failure = "$($failingRecords.Count) records, the first is $($failingRecords[0].SeqNum)"
+        }
+
+        [pscustomobject]@{ Check = "$column on every non-transaction record"; Failure = $failure }
+    }
+
+}
+
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
 $columns = $lines[0] -split ';'
-$checkedColumns = @('Major', 'Name', 'SeqNum') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) + @($absenceChecks.Values | ForEach-Object { $_.Keys }) | Select-Object -Unique
+$checkedColumns = @('Major', 'Name', 'SeqNum', 'Opr') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) + @($absenceChecks.Values | ForEach-Object { $_.Keys }) + @($columnChecks.Keys) | Select-Object -Unique
 $missingColumns = @($checkedColumns | Where-Object { $_ -notin $columns })
 
 if ($missingColumns.Count) {
@@ -301,7 +327,7 @@ if ($missingColumns.Count) {
 }
 
 $records = @($lines | ConvertFrom-Csv -Delimiter ';')
-$results = @(Test-OperationChecks $records) + @(Test-AbsenceChecks $records)
+$results = @(Test-OperationChecks $records) + @(Test-AbsenceChecks $records) + @(Test-ColumnChecks $records)
 $failedCount = 0
 
 foreach ($result in $results) {
