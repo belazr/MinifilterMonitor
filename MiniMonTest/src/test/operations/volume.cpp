@@ -54,7 +54,6 @@ namespace {
         { { QUERY_MAJOR, L"query-volume-info-attribute",    STATUS_SUCCESS }, kernel::FileFsAttributeInformation  },
         { { QUERY_MAJOR, L"query-volume-info-control",      STATUS_SUCCESS }, kernel::FileFsControlInformation    },
         { { QUERY_MAJOR, L"query-volume-info-full-size",    STATUS_SUCCESS }, kernel::FileFsFullSizeInformation   },
-        { { QUERY_MAJOR, L"query-volume-info-object-id",    STATUS_SUCCESS }, kernel::FileFsObjectIdInformation   },
         { { QUERY_MAJOR, L"query-volume-info-sector-size",  STATUS_SUCCESS }, kernel::FileFsSectorSizeInformation },
         { { QUERY_MAJOR, L"query-volume-info-data-copy",    STATUS_SUCCESS }, kernel::FileFsDataCopyInformation   },
         { { QUERY_MAJOR, L"query-volume-info-full-size-ex", STATUS_SUCCESS }, kernel::FileFsFullSizeInformationEx },
