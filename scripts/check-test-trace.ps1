@@ -264,12 +264,14 @@ function Test-OperationChecks($records) {
 
 # what no record of the trace may show
 $absenceChecks = [ordered]@{
-    'no raw sentinel offset'                            = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
-    'no bare buffer label'                              = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
-    'no bare Descriptor label'                          = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
-    'no bare Prefetch label'                            = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
-    'no change notify entry with an empty name'         = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
-    'no name truncation mark on a name below the limit' = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
+    'no raw sentinel offset'                                         = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
+    'no bare buffer label'                                           = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
+    'no bare Descriptor label'                                       = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
+    'no bare Prefetch label'                                         = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
+    'no change notify entry with an empty name'                      = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
+    'no name truncation mark on a name below the limit'              = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
+    'no successful user-mode read at passive level without its data' = @{ Major = 'IRP_MJ_READ'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; PostOpIrql = 'Passive'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
+    'no successful user-mode write without its data'                 = @{ Major = 'IRP_MJ_WRITE'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
 }
 
 function Test-AbsenceChecks($records) {
