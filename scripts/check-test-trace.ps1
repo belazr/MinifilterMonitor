@@ -203,7 +203,6 @@ $operationChecks = [ordered]@{
     }
     'IRP_MJ_QUERY_SECURITY' = [ordered]@{
         'query-security'          = @{ Status = 'STATUS_SUCCESS';         Details = 'Information: Owner\|Group\|DACL, Length: 1024, Descriptor: O:' + $value + 'G:' + $value + 'D:.*\(.+\)' }
-        # the record has STATUS_BUFFER_OVERFLOW because the I/O manager turns it into STATUS_BUFFER_TOO_SMALL only for the caller
         'query-security-overflow' = @{ Status = 'STATUS_BUFFER_OVERFLOW'; Details = 'Information: Owner\|Group\|DACL, Length: 8' }
     }
     'IRP_MJ_SET_SECURITY' = [ordered]@{
