@@ -265,11 +265,12 @@ function Test-OperationChecks($records) {
 
 # what no record of the trace may show
 $absenceChecks = [ordered]@{
-    'no raw sentinel offset'                    = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
-    'no bare buffer label'                      = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
-    'no bare Descriptor label'                  = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
-    'no bare Prefetch label'                    = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
-    'no change notify entry with an empty name' = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
+    'no raw sentinel offset'                            = @{ Details = $any + '(?<![A-Za-z])Offset: -[12](?!\d)' + $any }
+    'no bare buffer label'                              = @{ Details = $any + '(InputBuffer|OutputBuffer): (' + $cut + ')?(, ' + $any + ')?' }
+    'no bare Descriptor label'                          = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
+    'no bare Prefetch label'                            = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
+    'no change notify entry with an empty name'         = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
+    'no name truncation mark on a name below the limit' = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
 }
 
 function Test-AbsenceChecks($records) {
