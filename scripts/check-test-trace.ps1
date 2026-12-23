@@ -20,6 +20,9 @@ $hex = '0x[0-9A-F]+'
 $guid = '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
 $directory = $any + '\\MiniMonTest\.tmp\\'
+$access = 'Desired Access: Generic Read\|Write Data/Add File\|Delete'
+$share = 'ShareMode: Read\|Write\|Delete'
+$created = $access + ', Disposition: Create, Options: Non-Directory File, Attributes: N, ' + $share + ', AllocationSize: 0'
 $times = 'CreationTime: ' + $time + ', LastAccessTime: ' + $time + ', LastWriteTime: ' + $time + ', ChangeTime: ' + $time
 $stat = 'FileId: ' + $hex + ', ' + $times + ', AllocationSize: 0, EndOfFile: 0, FileAttributes: A, NumberOfLinks: 1, EffectiveAccess: ' + $value
 $entries = '1: \., 2: \.\., 3: entry1'
@@ -33,15 +36,15 @@ $sid = 'S-1-5-21-3664179068-802908425-4097507119-1001'
 # what the record of each operation of the test executable must show, grouped by the major of the record
 $operationChecks = [ordered]@{
     'IRP_MJ_CREATE' = [ordered]@{
-        'create-new'           = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created' }
-        'create-open-missing'  = @{ Status = 'STATUS_OBJECT_NAME_NOT_FOUND'; Details = $any + 'Disposition: Open, ' + $any }
-        'create-ea'            = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
-        'create-ea-oversized'  = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'OpenResult: Created, EaLength: 1040, 1: EaName: MINIMON, EaValueLength: 1024, EaValue: 0{64}' + $cut }
-        'create-impersonating' = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Impersonating: ' + $value + ', OpenResult: Created' }
+        'create-new'           = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created' }
+        'create-open-missing'  = @{ Status = 'STATUS_OBJECT_NAME_NOT_FOUND'; Details = $access + ', Disposition: Open, Options: Non-Directory File, Attributes: N, ' + $share + ', AllocationSize: n/a' }
+        'create-ea'            = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created, EaLength: 24, 1: EaName: MINIMON, EaValueLength: 8, EaValue: 0{16}' }
+        'create-ea-oversized'  = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created, EaLength: 1040, 1: EaName: MINIMON, EaValueLength: 1024, EaValue: 0{64}' + $cut }
+        'create-impersonating' = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', Impersonating: ' + $value + ', OpenResult: Created' }
         # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
-        'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = '(?!' + $any + 'OpenResult: )' + $any; ReparseTag = 'MOUNT_POINT' }
+        'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = $access + ', Disposition: Open, Options: Directory, Attributes: N, ' + $share + ', AllocationSize: n/a'; ReparseTag = 'MOUNT_POINT' }
         # Name is given because the record does not end in the operation name
-        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $any + 'Disposition: Create, ' + $any + 'OpenResult: Created'; Name = '(?=.{512}' + $cut + '$)' + $directory + 'create-long-name\\' + $any + $cut }
+        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created'; Name = '(?=.{512}' + $cut + '$)' + $directory + 'create-long-name\\' + $any + $cut }
     }
     'IRP_MJ_READ' = [ordered]@{
         'read'             = @{ Status = 'STATUS_SUCCESS';     Minor = 'IRP_MN_NORMAL'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
