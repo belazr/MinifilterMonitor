@@ -74,7 +74,8 @@ namespace {
         // the handle is asynchronous because NtQueryInformationFile answers FilePositionInformation on a synchronous handle without a request to the file system
         { { QUERY_MAJOR, L"query-info-position",              STATUS_SUCCESS         }, kernel::FilePositionInformation,            1024u, true  },
         { { QUERY_MAJOR, L"query-info-all",                   STATUS_SUCCESS         }, kernel::FileAllInformation,                 1024u, false },
-        { { QUERY_MAJOR, L"query-info-stream",                STATUS_SUCCESS         }, kernel::FileStreamInformation,              1024u, false },
+        // the name ends in a stream name because the file then holds two streams, so NtQueryInformationFile answers FileStreamInformation with two entries
+        { { QUERY_MAJOR, L"query-info-stream:second",         STATUS_SUCCESS         }, kernel::FileStreamInformation,              1024u, false },
         { { QUERY_MAJOR, L"query-info-compression",           STATUS_SUCCESS         }, kernel::FileCompressionInformation,         1024u, false },
         { { QUERY_MAJOR, L"query-info-network-open",          STATUS_SUCCESS         }, kernel::FileNetworkOpenInformation,         1024u, false },
         { { QUERY_MAJOR, L"query-info-attribute-tag",         STATUS_SUCCESS         }, kernel::FileAttributeTagInformation,        1024u, false },
