@@ -41,6 +41,7 @@ namespace {
         { { MAJOR, L"deviceio-get-drive-geometry-ex",   STATUS_SUCCESS }, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX         },
         { { MAJOR, L"deviceio-get-partition-info-ex",   STATUS_SUCCESS }, IOCTL_DISK_GET_PARTITION_INFO_EX         },
         { { MAJOR, L"deviceio-get-disk-attributes",     STATUS_SUCCESS }, IOCTL_DISK_GET_DISK_ATTRIBUTES           },
+        { { MAJOR, L"deviceio-get-media-types-ex",      STATUS_SUCCESS }, IOCTL_STORAGE_GET_MEDIA_TYPES_EX         },
         { { MAJOR, L"deviceio-get-hotplug-info",        STATUS_SUCCESS }, IOCTL_STORAGE_GET_HOTPLUG_INFO           },
         { { MAJOR, L"deviceio-get-device-number",       STATUS_SUCCESS }, IOCTL_STORAGE_GET_DEVICE_NUMBER          },
         { { MAJOR, L"deviceio-get-device-number-ex",    STATUS_SUCCESS }, IOCTL_STORAGE_GET_DEVICE_NUMBER_EX       },
@@ -81,6 +82,7 @@ namespace {
             case IOCTL_DISK_GET_DRIVE_GEOMETRY_EX:
             case IOCTL_DISK_GET_PARTITION_INFO_EX:
             case IOCTL_DISK_GET_DISK_ATTRIBUTES:
+            case IOCTL_STORAGE_GET_MEDIA_TYPES_EX:
             case IOCTL_STORAGE_GET_HOTPLUG_INFO:
             case IOCTL_STORAGE_GET_DEVICE_NUMBER:
             case IOCTL_STORAGE_GET_DEVICE_NUMBER_EX:
