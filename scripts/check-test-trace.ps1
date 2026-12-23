@@ -272,6 +272,7 @@ $absenceChecks = [ordered]@{
     'no name truncation mark on a name below the limit'              = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
     'no successful user-mode read at passive level without its data' = @{ Major = 'IRP_MJ_READ'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; PostOpIrql = 'Passive'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
     'no successful user-mode write without its data'                 = @{ Major = 'IRP_MJ_WRITE'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
+    'no successful fast I/O information query without its answer'    = @{ Opr = 'FASTIO'; Major = 'IRP_MJ_QUERY_INFORMATION'; Status = 'STATUS_SUCCESS'; Details = 'Class: ' + $value + ', Length: ' + $number }
 }
 
 function Test-AbsenceChecks($records) {
