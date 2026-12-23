@@ -297,6 +297,7 @@ $columnChecks = [ordered]@{
     IoPriorityHint = 'Very Low|Low|Normal|High|Critical'
     PreOpIrql      = 'Passive|APC|Dispatch'
     PostOpIrql     = 'Passive|APC|Dispatch'
+    Opr            = 'IRP|FASTIO|FSFILTER|OTHER'
 }
 
 function Test-ColumnChecks($records) {
