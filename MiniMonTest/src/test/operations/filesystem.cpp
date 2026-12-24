@@ -175,6 +175,7 @@ namespace {
         switch (fsControlCode) {
 
             case FSCTL_QUERY_ALLOCATED_RANGES: {
+                // the input is empty because FSCTL_SET_SPARSE without an input sets the file sparse
                 const NTSTATUS status = Control(target, FSCTL_SET_SPARSE, {}, 0u);
 
                 if (!NT_SUCCESS(status)) return status;
