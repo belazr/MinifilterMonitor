@@ -276,6 +276,7 @@ $absenceChecks = [ordered]@{
     'no name truncation mark on a name below the limit'              = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
     'no successful user-mode read at passive level without its data' = @{ Major = 'IRP_MJ_READ'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; PostOpIrql = 'Passive'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
     'no successful user-mode write without its data'                 = @{ Major = 'IRP_MJ_WRITE'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
+    'no successful paging write without its data'                    = @{ Major = 'IRP_MJ_WRITE'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*, ' + $any + 'Paging I/O' + $any }
     'no successful fast I/O information query without its answer'    = @{ Opr = 'FASTIO'; Major = 'IRP_MJ_QUERY_INFORMATION'; Status = 'STATUS_SUCCESS'; Details = 'Class: ' + $value + ', Length: ' + $number }
     'no set sparse request without an input and without SetSparse'   = @{ Major = 'IRP_MJ_FILE_SYSTEM_CONTROL'; Details = '(?!' + $any + 'SetSparse: True)Control: FSCTL_SET_SPARSE, InputBufferLength: 0, ' + $any }
 }
