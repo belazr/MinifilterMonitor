@@ -90,6 +90,47 @@ The driver registers callbacks for nearly every operation Filter Manager can rou
 
 The client polls the driver for batches of records over a filter communication port. The driver's sources are in `MiniMonFlt`, the client's in `MiniMonClient`, and both share one header, `inc/protocol.h`, which defines the records with fixed-width types. Static asserts pin the layout, so the x86 client reads what the x64 driver writes.
 
+## Test
+`MiniMonTest` sends a fixed set of file system requests. `scripts\check-test-trace.ps1` reads a trace and checks that each of those requests was captured and decoded as expected.
+
+```
+MiniMonTest /d <directory> [/s <seconds>]
+MiniMonTest /?
+```
+
+- `/d <directory>`: Sends the requests in a work directory `MiniMonTest.tmp` inside `<directory>`. A `MiniMonTest.tmp` directory that already exists there is removed with its content before the run.
+- `/s <seconds>`: Sends query information requests from several threads for `<seconds>`, to saturate the pipeline from the driver to the client. The check script does not apply to that trace.
+- `/?`: Prints the usage.
+
+The checks expect a freshly formatted NTFS volume, because some answers depend on the volume's settings. The test executable leaves no persistent change on the volume, but a virtual disk is still recommended.
+
+These `diskpart` lines create one with a fresh NTFS volume as `V:`:
+
+```
+create vdisk file="C:\MiniMonTest.vhdx" maximum=512 type=expandable
+attach vdisk
+create partition primary
+format fs=ntfs quick label=MiniMonTest
+assign letter=V
+```
+
+A test run on `V:`:
+
+```
+MiniMonClient /f trace.csv /v V:       first prompt, until Ctrl+C after MiniMonTest ends
+MiniMonTest /d V:\                     second prompt
+powershell -ExecutionPolicy Bypass -File scripts\check-test-trace.ps1 -TracePath trace.csv
+```
+
+The test executable and the check script exit with 1 on a failure.
+
+These `diskpart` lines detach the disk after the run:
+
+```
+select vdisk file="C:\MiniMonTest.vhdx"
+detach vdisk
+```
+
 ## Build
 The solution `MinifilterMonitor.slnx` needs:
 - Visual Studio 18
@@ -98,10 +139,10 @@ The solution `MinifilterMonitor.slnx` needs:
 
 Tested with:
 - Windows 11 x64
-- MSVC v145 (client), WindowsKernelModeDriver10.0 (driver)
+- MSVC v145 (client, test executable), WindowsKernelModeDriver10.0 (driver)
 - Windows 11 SDK / WDK (10.0.28000)
 
-The client (`MiniMonClient`) builds for x64 and x86 with a static runtime, so it runs with no runtime dependencies. The driver (`MiniMonFlt`) builds for x64 only.
+The client (`MiniMonClient`) and the test executable (`MiniMonTest`) build for x64 and x86 with a static runtime, so they run with no runtime dependencies. The driver (`MiniMonFlt`) builds for x64 only.
 
 The driver is test-signed with a certificate named `MinifilterMonitor TestCert` from the current user's personal store, and the build fails without one. A self-signed one is created in PowerShell with:
 
@@ -110,7 +151,6 @@ New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=MinifilterMonitor T
 ```
 
 ## Roadmap
-- Add a test executable that generates known file system activity
 - Refine named pipe and mailslot tracing
 - Improve correlation of operations between altitudes
 
