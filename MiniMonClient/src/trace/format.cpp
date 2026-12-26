@@ -24,7 +24,7 @@ namespace {
 
     enum Column {
         SEQ_NUM, ALTITUDE, OPERATION_ID, TOP_LEVEL_IRP,
-        PRE_OP_TIME, POST_OP_TIME, PROCESS_ID, THREAD_ID, REQUESTOR_MODE, IO_PRIORITY_HINT, PRE_OP_IRQL, POST_OP_IRQL, OPR, MAJOR, MINOR, NAME, STATUS, INFORMATION,
+        PRE_OP_TIME, POST_OP_TIME, PROCESS_ID, PROCESS_NAME, THREAD_ID, REQUESTOR_MODE, IO_PRIORITY_HINT, PRE_OP_IRQL, POST_OP_IRQL, OPR, MAJOR, MINOR, NAME, STATUS, INFORMATION,
         DETAILS, IRP_FLAGS, OPERATION_FLAGS, DEV_OBJ, FILE_OBJ, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, REPARSE_TAG,
         TRANSACTION, TRANSACTION_SEQ, TRANSACTION_NOTIFY,
         STACK_TRACE, COLUMN_COUNT
@@ -40,6 +40,7 @@ namespace {
         labels[PRE_OP_TIME]        = L"PreOpTime";
         labels[POST_OP_TIME]       = L"PostOpTime";
         labels[PROCESS_ID]         = L"ProcessId";
+        labels[PROCESS_NAME]       = L"ProcessName";
         labels[THREAD_ID]          = L"ThreadId";
         labels[REQUESTOR_MODE]     = L"RequestorMode";
         labels[IO_PRIORITY_HINT]   = L"IoPriorityHint";
@@ -188,6 +189,7 @@ namespace mimo {
                 columns[ALTITUDE]        = text::MarkTruncated(text::Extract(data.altitude), data.truncated & protocol::TRUNCATED_ALTITUDE);
                 columns[PRE_OP_TIME]     = values::RenderOperationTime(data.originatingTime);
                 columns[PROCESS_ID]      = std::format(L"{:X}", data.processId);
+                columns[PROCESS_NAME]    = text::MarkTruncated(text::Extract(data.processName), data.truncated & protocol::TRUNCATED_PROCESS_NAME);
                 columns[THREAD_ID]       = std::format(L"{:X}", data.threadId);
                 columns[DEV_OBJ]         = values::RenderObjectId(data.deviceObject);
                 columns[TRANSACTION]     = values::RenderObjectId(data.transaction);
