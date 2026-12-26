@@ -1,6 +1,7 @@
 #include "driver.h"
 
 #include "trace\modules.h"
+#include "trace\processes.h"
 
 #include "config.h"
 #include "dispatch.h"
@@ -266,6 +267,7 @@ extern "C" NTSTATUS DriverEntry(DRIVER_OBJECT* pDriverObject, UNICODE_STRING* pR
 
     records::Create();
     trace::modules::Create();
+    trace::processes::Create();
     config::Create(pRegistryPath);
 
     status = FltRegisterFilter(pDriverObject, &FILTER_REGISTRATION, &driver::pFilter);

@@ -105,6 +105,7 @@
     <ClCompile Include="src\trace\capture.cpp" />
     <ClCompile Include="src\trace\modules.cpp" />
     <ClCompile Include="src\trace\name.cpp" />
+    <ClCompile Include="src\trace\processes.cpp" />
     <ClCompile Include="src\trace\supplement.cpp" />
     <ClCompile Include="src\trace\supplement\create.cpp" />
     <ClCompile Include="src\trace\supplement\deviceio.cpp" />
@@ -133,6 +134,7 @@
     <ClInclude Include="src\trace\capture.h" />
     <ClInclude Include="src\trace\modules.h" />
     <ClInclude Include="src\trace\name.h" />
+    <ClInclude Include="src\trace\processes.h" />
     <ClInclude Include="src\trace\supplement.h" />
     <ClInclude Include="src\trace\supplement\create.h" />
     <ClInclude Include="src\trace\supplement\deviceio.h" />
