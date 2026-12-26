@@ -66,7 +66,7 @@ Records are written as a semicolon-separated CSV with a header row. The single m
 | `Altitude` | The instance that produced the record |
 | `OperationId`, `TopLevelIrp` | The correlation tags, see How it works. `OperationId` is the address of the Filter Manager's callback data. |
 | `PreOpTime`, `PostOpTime` | Timestamps before and after the operation |
-| `ProcessId`, `ThreadId`, `RequestorMode`, `IoPriorityHint` | The caller |
+| `ProcessId`, `ProcessName`, `ThreadId`, `RequestorMode`, `IoPriorityHint` | The caller |
 | `PreOpIrql`, `PostOpIrql` | The IRQL at the pre- and post-operation callback |
 | `Opr`, `Major`, `Minor`, `Name`, `Status`, `Information`, `Details` | The operation: its category, major and minor function, file name, result and parameters |
 | `IrpFlags`, `OperationFlags`, `DevObj`, `FileObj`, `Arg1` to `Arg6` | The raw callback data |
