@@ -792,15 +792,17 @@ namespace mimo {
         static_assert(sizeof(Supplement) == SUPPLEMENT_SIZE, "protocol::Supplement layout drift");
 
         // RecordData::truncated
-        inline constexpr uint8_t TRUNCATED_NAME     = 0x01u;
-        inline constexpr uint8_t TRUNCATED_ALTITUDE = 0x02u;
+        inline constexpr uint8_t TRUNCATED_NAME         = 0x01u;
+        inline constexpr uint8_t TRUNCATED_ALTITUDE     = 0x02u;
+        inline constexpr uint8_t TRUNCATED_PROCESS_NAME = 0x04u;
 
-        inline constexpr uint32_t NAME_WCHAR_COUNT     = 512u;
-        inline constexpr uint32_t ALTITUDE_WCHAR_COUNT = 16u;
+        inline constexpr uint32_t NAME_WCHAR_COUNT         = 512u;
+        inline constexpr uint32_t ALTITUDE_WCHAR_COUNT     = 16u;
+        inline constexpr uint32_t PROCESS_NAME_WCHAR_COUNT = 256u;
 
         struct RecordData {
-            int64_t originatingTime;        // 100 ns ticks since 1601
-            int64_t completionTime;         // 100 ns ticks since 1601
+            int64_t originatingTime;                            // 100 ns ticks since 1601
+            int64_t completionTime;                             // 100 ns ticks since 1601
             ObjectId deviceObject;
             ObjectId fileObject;
             ObjectId transaction;
@@ -809,31 +811,32 @@ namespace mimo {
             ObjectId callbackData;
             ObjectId topLevelIrp;
             uint64_t information;
-            int32_t status;                 // NTSTATUS
+            int32_t status;                                     // NTSTATUS
             uint32_t irpFlags;
-            uint32_t flags;                 // FLTFL_CALLBACK_DATA_* flags
-            uint32_t reparseTag;            // IO_REPARSE_TAG_* of a reparse-point hit, 0 if none
+            uint32_t flags;                                     // FLTFL_CALLBACK_DATA_* flags
+            uint32_t reparseTag;                                // IO_REPARSE_TAG_* of a reparse-point hit, 0 if none
             uint8_t callbackMajorId;
             uint8_t callbackMinorId;
-            uint8_t operationFlags;         // IRP stack-location SL_* flags
+            uint8_t operationFlags;                             // IRP stack-location SL_* flags
             uint8_t truncated;
-            uint8_t requestorMode;          // KPROCESSOR_MODE
+            uint8_t requestorMode;                              // KPROCESSOR_MODE
             uint8_t ioPriorityHint;
             uint8_t preOpIrql;
             uint8_t postOpIrql;
-            uint32_t transactionNotify;     // TRANSACTION_NOTIFY_* code, non-zero marks a transaction lifecycle event, not an operation
-            uint32_t transactionSequence;   // per-transaction id, 0 if the operation is not transacted
+            uint32_t transactionNotify;                         // TRANSACTION_NOTIFY_* code, non-zero marks a transaction lifecycle event, not an operation
+            uint32_t transactionSequence;                       // per-transaction id, 0 if the operation is not transacted
             FltParameters parameters;
             uint32_t stackFrameCount;
-            uint8_t pagingFile;             // 1 if the file object is a paging file
+            uint8_t pagingFile;                                 // 1 if the file object is a paging file
             uint8_t reserved[3u];
             StackFrame stackTrace[STACK_TRACE_FRAME_COUNT];
             wchar_t name[NAME_WCHAR_COUNT];
             wchar_t altitude[ALTITUDE_WCHAR_COUNT];
+            wchar_t processName[PROCESS_NAME_WCHAR_COUNT];      // image path of the process named by processId, System for the system process, empty if unknown
             Supplement supplement;
         };
 
-        static_assert(sizeof(RecordData) == 2904u, "protocol::RecordData layout drift");
+        static_assert(sizeof(RecordData) == 3416u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, deviceObject) == 16u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, requestorMode) == 100u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, preOpIrql) == 102u, "protocol::RecordData layout drift");
@@ -843,7 +846,8 @@ namespace mimo {
         static_assert(offsetof(RecordData, stackTrace) == 168u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, name) == 744u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, altitude) == 1768u, "protocol::RecordData layout drift");
-        static_assert(offsetof(RecordData, supplement) == 1800u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, processName) == 1800u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, supplement) == 2312u, "protocol::RecordData layout drift");
 
         struct Record {
             uint32_t sequenceNumber;
@@ -852,7 +856,7 @@ namespace mimo {
             RecordData data;
         };
 
-        static_assert(sizeof(Record) == 2920u, "protocol::Record layout drift");
+        static_assert(sizeof(Record) == 3432u, "protocol::Record layout drift");
         static_assert(offsetof(Record, data) == 16u, "protocol::Record layout drift");
 
         enum class Command : uint32_t {
