@@ -2,6 +2,7 @@
 
 #include "modules.h"
 #include "name.h"
+#include "processes.h"
 #include "supplement.h"
 
 #include "..\driver.h"
@@ -295,6 +296,18 @@ namespace {
     }
 
 
+    void PopulateProcessName(_Inout_ protocol::RecordData* pRecordData, _In_opt_ const FLT_CALLBACK_DATA* pData) {
+        UNICODE_STRING processName{};
+        RtlInitEmptyUnicodeString(&processName, pRecordData->processName, static_cast<USHORT>(sizeof(pRecordData->processName)));
+
+        if (trace::processes::FormatName(pData, &processName) == STATUS_BUFFER_OVERFLOW) {
+            pRecordData->truncated |= protocol::TRUNCATED_PROCESS_NAME;
+        }
+
+        return;
+    }
+
+
     void CaptureStackTrace(
         _Out_writes_to_(capacity, *pCount) protocol::StackFrame* pFrames,
         _In_ ULONG capacity,
@@ -348,6 +361,7 @@ namespace mimo {
                 const FLT_RELATED_OBJECTS* pFltObjects
             ) {
                 PopulateOriginRecordData(pRecordData, pFltObjects);
+                PopulateProcessName(pRecordData, pData);
 
                 pRecordData->callbackMajorId = pData->Iopb->MajorFunction;
                 pRecordData->callbackMinorId = pData->Iopb->MinorFunction;
@@ -414,6 +428,7 @@ namespace mimo {
                 ULONG transactionSequence
             ) {
                 PopulateOriginRecordData(pRecordData, pFltObjects);
+                PopulateProcessName(pRecordData, nullptr);
                 PopulateStackTrace(pRecordData);
 
                 pRecordData->transactionNotify = static_cast<uint32_t>(notificationMask);
