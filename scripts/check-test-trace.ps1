@@ -20,6 +20,7 @@ $hex = '0x[0-9A-F]+'
 $guid = '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
 $time = '\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}'
 $directory = $any + '\\MiniMonTest\.tmp\\'
+$executable = $any + '\\MiniMonTest\.exe'
 $access = 'Desired Access: Generic Read\|Write Data/Add File\|Delete'
 $share = 'ShareMode: Read\|Write\|Delete'
 $created = $access + ', Disposition: Create, Options: Non-Directory File, Attributes: N, ' + $share + ', AllocationSize: 0'
@@ -252,6 +253,10 @@ function Test-OperationChecks($records) {
                 $columnPatterns.Name = $directory + $name
             }
 
+            if (-not $columnPatterns.ContainsKey('ProcessName')) {
+                $columnPatterns.ProcessName = $executable
+            }
+
             $matchingRecords = @($majorRecords | Where-Object { Test-RecordMatch $_ $columnPatterns })
             $failure = ''
 
@@ -279,6 +284,7 @@ $absenceChecks = [ordered]@{
     'no successful paging write without its data'                    = @{ Major = 'IRP_MJ_WRITE'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*, ' + $any + 'Paging I/O' + $any }
     'no successful fast I/O information query without its answer'    = @{ Opr = 'FASTIO'; Major = 'IRP_MJ_QUERY_INFORMATION'; Status = 'STATUS_SUCCESS'; Details = 'Class: ' + $value + ', Length: ' + $number }
     'no set sparse request without an input and without SetSparse'   = @{ Major = 'IRP_MJ_FILE_SYSTEM_CONTROL'; Details = '(?!' + $any + 'SetSparse: True)Control: FSCTL_SET_SPARSE, InputBufferLength: 0, ' + $any }
+    'no record of the system process without the name System'        = @{ ProcessId = '4'; ProcessName = '(?!System$)' + $any }
 }
 
 function Test-AbsenceChecks($records) {
@@ -326,7 +332,7 @@ function Test-ColumnChecks($records) {
 
 $lines = @(Get-Content -LiteralPath $TracePath -Encoding UTF8)
 $columns = $lines[0] -split ';'
-$checkedColumns = @('Major', 'Name', 'SeqNum', 'Opr') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) + @($absenceChecks.Values | ForEach-Object { $_.Keys }) + @($columnChecks.Keys) | Select-Object -Unique
+$checkedColumns = @('Major', 'Name', 'ProcessName', 'SeqNum', 'Opr') + @($operationChecks.Values | ForEach-Object { $_.Values } | ForEach-Object { $_.Keys }) + @($absenceChecks.Values | ForEach-Object { $_.Keys }) + @($columnChecks.Keys) | Select-Object -Unique
 $missingColumns = @($checkedColumns | Where-Object { $_ -notin $columns })
 
 if ($missingColumns.Count) {
