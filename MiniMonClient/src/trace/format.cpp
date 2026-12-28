@@ -30,50 +30,50 @@ namespace {
         STACK_TRACE, COLUMN_COUNT
     };
 
-    constexpr std::array<std::wstring_view, COLUMN_COUNT> MakeColumnLabels() {
-        std::array<std::wstring_view, COLUMN_COUNT> labels;
+    constexpr std::array<std::wstring_view, Column::COLUMN_COUNT> MakeColumnLabels() {
+        std::array<std::wstring_view, Column::COLUMN_COUNT> labels;
 
-        labels[SEQ_NUM]            = L"SeqNum";
-        labels[ALTITUDE]           = L"Altitude";
-        labels[OPERATION_ID]       = L"OperationId";
-        labels[TOP_LEVEL_IRP]      = L"TopLevelIrp";
-        labels[PRE_OP_TIME]        = L"PreOpTime";
-        labels[POST_OP_TIME]       = L"PostOpTime";
-        labels[PROCESS_ID]         = L"ProcessId";
-        labels[PROCESS_NAME]       = L"ProcessName";
-        labels[THREAD_ID]          = L"ThreadId";
-        labels[REQUESTOR_MODE]     = L"RequestorMode";
-        labels[IO_PRIORITY_HINT]   = L"IoPriorityHint";
-        labels[PRE_OP_IRQL]        = L"PreOpIrql";
-        labels[POST_OP_IRQL]       = L"PostOpIrql";
-        labels[OPR]                = L"Opr";
-        labels[MAJOR]              = L"Major";
-        labels[MINOR]              = L"Minor";
-        labels[NAME]               = L"Name";
-        labels[STATUS]             = L"Status";
-        labels[INFORMATION]        = L"Information";
-        labels[DETAILS]            = L"Details";
-        labels[IRP_FLAGS]          = L"IrpFlags";
-        labels[OPERATION_FLAGS]    = L"OperationFlags";
-        labels[DEV_OBJ]            = L"DevObj";
-        labels[FILE_OBJ]           = L"FileObj";
-        labels[ARG1]               = L"Arg1";
-        labels[ARG2]               = L"Arg2";
-        labels[ARG3]               = L"Arg3";
-        labels[ARG4]               = L"Arg4";
-        labels[ARG5]               = L"Arg5";
-        labels[ARG6]               = L"Arg6";
-        labels[REPARSE_TAG]        = L"ReparseTag";
-        labels[TRANSACTION]        = L"Transaction";
-        labels[TRANSACTION_SEQ]    = L"TransactionSeq";
-        labels[TRANSACTION_NOTIFY] = L"TransactionNotify";
-        labels[STACK_TRACE]        = L"StackTrace";
+        labels[Column::SEQ_NUM]            = L"SeqNum";
+        labels[Column::ALTITUDE]           = L"Altitude";
+        labels[Column::OPERATION_ID]       = L"OperationId";
+        labels[Column::TOP_LEVEL_IRP]      = L"TopLevelIrp";
+        labels[Column::PRE_OP_TIME]        = L"PreOpTime";
+        labels[Column::POST_OP_TIME]       = L"PostOpTime";
+        labels[Column::PROCESS_ID]         = L"ProcessId";
+        labels[Column::PROCESS_NAME]       = L"ProcessName";
+        labels[Column::THREAD_ID]          = L"ThreadId";
+        labels[Column::REQUESTOR_MODE]     = L"RequestorMode";
+        labels[Column::IO_PRIORITY_HINT]   = L"IoPriorityHint";
+        labels[Column::PRE_OP_IRQL]        = L"PreOpIrql";
+        labels[Column::POST_OP_IRQL]       = L"PostOpIrql";
+        labels[Column::OPR]                = L"Opr";
+        labels[Column::MAJOR]              = L"Major";
+        labels[Column::MINOR]              = L"Minor";
+        labels[Column::NAME]               = L"Name";
+        labels[Column::STATUS]             = L"Status";
+        labels[Column::INFORMATION]        = L"Information";
+        labels[Column::DETAILS]            = L"Details";
+        labels[Column::IRP_FLAGS]          = L"IrpFlags";
+        labels[Column::OPERATION_FLAGS]    = L"OperationFlags";
+        labels[Column::DEV_OBJ]            = L"DevObj";
+        labels[Column::FILE_OBJ]           = L"FileObj";
+        labels[Column::ARG1]               = L"Arg1";
+        labels[Column::ARG2]               = L"Arg2";
+        labels[Column::ARG3]               = L"Arg3";
+        labels[Column::ARG4]               = L"Arg4";
+        labels[Column::ARG5]               = L"Arg5";
+        labels[Column::ARG6]               = L"Arg6";
+        labels[Column::REPARSE_TAG]        = L"ReparseTag";
+        labels[Column::TRANSACTION]        = L"Transaction";
+        labels[Column::TRANSACTION_SEQ]    = L"TransactionSeq";
+        labels[Column::TRANSACTION_NOTIFY] = L"TransactionNotify";
+        labels[Column::STACK_TRACE]        = L"StackTrace";
 
         return labels;
     }
 
 
-    constexpr std::array<std::wstring_view, COLUMN_COUNT> COLUMN_LABELS = MakeColumnLabels();
+    constexpr std::array<std::wstring_view, Column::COLUMN_COUNT> COLUMN_LABELS = MakeColumnLabels();
 
     constexpr bool AllColumnsLabeled() {
 
@@ -183,48 +183,48 @@ namespace mimo {
             std::wstring Render(const protocol::Record& record) {
                 constexpr size_t LINE_WCHAR_COUNT = 1024u;
                 const protocol::RecordData& data = record.data;
-                std::array<std::wstring, COLUMN_COUNT> columns;
+                std::array<std::wstring, Column::COLUMN_COUNT> columns;
 
-                columns[SEQ_NUM]         = std::format(L"{:08X}", record.sequenceNumber);
-                columns[ALTITUDE]        = text::MarkTruncated(text::Extract(data.altitude), data.truncated & protocol::TRUNCATED_ALTITUDE);
-                columns[PRE_OP_TIME]     = values::RenderOperationTime(data.originatingTime);
-                columns[PROCESS_ID]      = std::format(L"{:X}", data.processId);
-                columns[PROCESS_NAME]    = text::MarkTruncated(text::Extract(data.processName), data.truncated & protocol::TRUNCATED_PROCESS_NAME);
-                columns[THREAD_ID]       = std::format(L"{:X}", data.threadId);
-                columns[DEV_OBJ]         = values::RenderObjectId(data.deviceObject);
-                columns[TRANSACTION]     = values::RenderObjectId(data.transaction);
-                columns[TRANSACTION_SEQ] = data.transactionSequence ? std::format(L"{:08X}", data.transactionSequence) : std::wstring{};
-                columns[STACK_TRACE]     = RenderStackTrace(data);
+                columns[Column::SEQ_NUM]         = std::format(L"{:08X}", record.sequenceNumber);
+                columns[Column::ALTITUDE]        = text::MarkTruncated(text::Extract(data.altitude), data.truncated & protocol::TRUNCATED_ALTITUDE);
+                columns[Column::PRE_OP_TIME]     = values::RenderOperationTime(data.originatingTime);
+                columns[Column::PROCESS_ID]      = std::format(L"{:X}", data.processId);
+                columns[Column::PROCESS_NAME]    = text::MarkTruncated(text::Extract(data.processName), data.truncated & protocol::TRUNCATED_PROCESS_NAME);
+                columns[Column::THREAD_ID]       = std::format(L"{:X}", data.threadId);
+                columns[Column::DEV_OBJ]         = values::RenderObjectId(data.deviceObject);
+                columns[Column::TRANSACTION]     = values::RenderObjectId(data.transaction);
+                columns[Column::TRANSACTION_SEQ] = data.transactionSequence ? std::format(L"{:08X}", data.transactionSequence) : std::wstring{};
+                columns[Column::STACK_TRACE]     = RenderStackTrace(data);
 
                 if (data.transactionNotify) {
-                    columns[OPR]                = L"TX";
-                    columns[TRANSACTION_NOTIFY] = names::RenderTransactionNotify(data.transactionNotify);
+                    columns[Column::OPR]                = L"TX";
+                    columns[Column::TRANSACTION_NOTIFY] = names::RenderTransactionNotify(data.transactionNotify);
                 }
                 else {
-                    columns[REQUESTOR_MODE]   = names::RenderRequestorMode(data.requestorMode);
-                    columns[IO_PRIORITY_HINT] = names::RenderIoPriorityHint(data.ioPriorityHint);
-                    columns[PRE_OP_IRQL]      = names::RenderIrql(data.preOpIrql);
-                    columns[POST_OP_IRQL]     = names::RenderIrql(data.postOpIrql);
-                    columns[OPR]              = names::RenderOperationCategory(data.flags);
-                    columns[OPERATION_ID]     = std::format(L"{:016X}", data.callbackData);
-                    columns[TOP_LEVEL_IRP]    = values::RenderTopLevelIrp(data.topLevelIrp);
-                    columns[POST_OP_TIME]     = values::RenderOperationTime(data.completionTime);
-                    columns[MAJOR]            = names::RenderMajorFunction(data.callbackMajorId);
-                    columns[MINOR]            = names::RenderMinorFunction(data.callbackMajorId, data.callbackMinorId);
-                    columns[NAME]             = text::MarkTruncated(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
-                    columns[STATUS]           = names::RenderStatus(data.status);
-                    columns[INFORMATION]      = std::format(L"{:016X}", data.information);
-                    columns[DETAILS]          = details::Render(data);
-                    columns[IRP_FLAGS]        = std::format(L"{:08X}", data.irpFlags);
-                    columns[OPERATION_FLAGS]  = std::format(L"{:02X}", data.operationFlags);
-                    columns[FILE_OBJ]         = values::RenderObjectId(data.fileObject);
-                    columns[ARG1]             = std::format(L"{:016X}", data.parameters.others.argument1);
-                    columns[ARG2]             = std::format(L"{:016X}", data.parameters.others.argument2);
-                    columns[ARG3]             = std::format(L"{:016X}", data.parameters.others.argument3);
-                    columns[ARG4]             = std::format(L"{:016X}", data.parameters.others.argument4);
-                    columns[ARG5]             = std::format(L"{:016X}", data.parameters.others.argument5);
-                    columns[ARG6]             = std::format(L"{:016X}", static_cast<uint64_t>(data.parameters.others.argument6));
-                    columns[REPARSE_TAG]      = names::RenderReparseTag(data.reparseTag);
+                    columns[Column::REQUESTOR_MODE]   = names::RenderRequestorMode(data.requestorMode);
+                    columns[Column::IO_PRIORITY_HINT] = names::RenderIoPriorityHint(data.ioPriorityHint);
+                    columns[Column::PRE_OP_IRQL]      = names::RenderIrql(data.preOpIrql);
+                    columns[Column::POST_OP_IRQL]     = names::RenderIrql(data.postOpIrql);
+                    columns[Column::OPR]              = names::RenderOperationCategory(data.flags);
+                    columns[Column::OPERATION_ID]     = std::format(L"{:016X}", data.callbackData);
+                    columns[Column::TOP_LEVEL_IRP]    = values::RenderTopLevelIrp(data.topLevelIrp);
+                    columns[Column::POST_OP_TIME]     = values::RenderOperationTime(data.completionTime);
+                    columns[Column::MAJOR]            = names::RenderMajorFunction(data.callbackMajorId);
+                    columns[Column::MINOR]            = names::RenderMinorFunction(data.callbackMajorId, data.callbackMinorId);
+                    columns[Column::NAME]             = text::MarkTruncated(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
+                    columns[Column::STATUS]           = names::RenderStatus(data.status);
+                    columns[Column::INFORMATION]      = std::format(L"{:016X}", data.information);
+                    columns[Column::DETAILS]          = details::Render(data);
+                    columns[Column::IRP_FLAGS]        = std::format(L"{:08X}", data.irpFlags);
+                    columns[Column::OPERATION_FLAGS]  = std::format(L"{:02X}", data.operationFlags);
+                    columns[Column::FILE_OBJ]         = values::RenderObjectId(data.fileObject);
+                    columns[Column::ARG1]             = std::format(L"{:016X}", data.parameters.others.argument1);
+                    columns[Column::ARG2]             = std::format(L"{:016X}", data.parameters.others.argument2);
+                    columns[Column::ARG3]             = std::format(L"{:016X}", data.parameters.others.argument3);
+                    columns[Column::ARG4]             = std::format(L"{:016X}", data.parameters.others.argument4);
+                    columns[Column::ARG5]             = std::format(L"{:016X}", data.parameters.others.argument5);
+                    columns[Column::ARG6]             = std::format(L"{:016X}", static_cast<uint64_t>(data.parameters.others.argument6));
+                    columns[Column::REPARSE_TAG]      = names::RenderReparseTag(data.reparseTag);
                 }
 
                 std::wstring line;
