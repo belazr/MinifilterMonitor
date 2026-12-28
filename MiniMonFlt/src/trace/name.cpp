@@ -3,31 +3,6 @@
 #include <fltKernel.h>
 #include <ntstrsafe.h>
 
-namespace {
-
-    // this runs inside every paging read and RtlUnicodeStringPrintf reads pageable memory
-    // the read that brings such a page in runs this again, so a status is written without it
-    NTSTATUS AppendStatus(_Inout_ UNICODE_STRING* pName, _In_ NTSTATUS status) {
-        constexpr ULONG STATUS_DIGIT_COUNT = 8u;
-        constexpr WCHAR HEX_DIGITS[] = L"0123456789ABCDEF";
-        WCHAR digits[STATUS_DIGIT_COUNT]{};
-        ULONG value = static_cast<ULONG>(status);
-
-        for (ULONG i = STATUS_DIGIT_COUNT; i > 0u; i--) {
-            digits[i - 1u] = HEX_DIGITS[value & 0xFu];
-            value >>= 4u;
-        }
-
-        UNICODE_STRING digitText{};
-        digitText.Buffer = digits;
-        digitText.Length = static_cast<USHORT>(sizeof(digits));
-        digitText.MaximumLength = digitText.Length;
-
-        return RtlUnicodeStringCat(pName, &digitText);
-    }
-
-}
-
 namespace mimo {
 
     namespace trace {
@@ -38,7 +13,9 @@ namespace mimo {
             NTSTATUS FormatFileName(
                 FLT_CALLBACK_DATA* pData,
                 const FLT_RELATED_OBJECTS* pFltObjects,
-                UNICODE_STRING* pName
+                UNICODE_STRING* pName,
+                NTSTATUS* pNormalizedStatus,
+                NTSTATUS* pOpenedStatus
             ) {
                 FLT_FILE_NAME_INFORMATION* pNormalizedInfo = nullptr;
                 FLT_FILE_NAME_INFORMATION* pOpenedInfo = nullptr;
@@ -46,23 +23,11 @@ namespace mimo {
                 NTSTATUS openedStatus = STATUS_UNSUCCESSFUL;
                 NTSTATUS formatStatus = STATUS_UNSUCCESSFUL;
 
-                if (!pFltObjects->FileObject) {
-                    formatStatus = RtlUnicodeStringCopyString(pName, L"[no file name]");
+                if (!pFltObjects->FileObject) goto done;
 
-                    goto done;
-                }
+                if (FsRtlIsPagingFile(pFltObjects->FileObject)) goto done;
 
-                if (FsRtlIsPagingFile(pFltObjects->FileObject)) {
-                    formatStatus = RtlUnicodeStringCopyString(pName, L"[name unavailable: paging file]");
-
-                    goto done;
-                }
-
-                if (KeGetCurrentIrql() != PASSIVE_LEVEL) {
-                    formatStatus = RtlUnicodeStringCopyString(pName, L"[name unavailable: above passive level]");
-
-                    goto done;
-                }
+                if (KeGetCurrentIrql() != PASSIVE_LEVEL) goto done;
 
                 normalizedStatus = FltGetFileNameInformation(pData, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_ALWAYS_ALLOW_CACHE_LOOKUP, &pNormalizedInfo);
 
@@ -81,41 +46,9 @@ namespace mimo {
 
                 openedStatus = FltGetFileNameInformation(pData, FLT_FILE_NAME_OPENED | FLT_FILE_NAME_QUERY_ALWAYS_ALLOW_CACHE_LOOKUP, &pOpenedInfo);
 
-                if (NT_SUCCESS(openedStatus)) {
-                    formatStatus = RtlUnicodeStringCopy(pName, &pOpenedInfo->Name);
+                if (!NT_SUCCESS(openedStatus)) goto done;
 
-                    if (NT_SUCCESS(formatStatus)) {
-                        formatStatus = RtlUnicodeStringCatString(pName, L" [opened: normalize 0x");
-                    }
-
-                    if (NT_SUCCESS(formatStatus)) {
-                        formatStatus = AppendStatus(pName, normalizedStatus);
-                    }
-
-                    if (NT_SUCCESS(formatStatus)) {
-                        formatStatus = RtlUnicodeStringCatString(pName, L"]");
-                    }
-
-                    goto done;
-                }
-
-                formatStatus = RtlUnicodeStringCopyString(pName, L"[name unavailable: normalize 0x");
-
-                if (NT_SUCCESS(formatStatus)) {
-                    formatStatus = AppendStatus(pName, normalizedStatus);
-                }
-
-                if (NT_SUCCESS(formatStatus)) {
-                    formatStatus = RtlUnicodeStringCatString(pName, L", opened 0x");
-                }
-
-                if (NT_SUCCESS(formatStatus)) {
-                    formatStatus = AppendStatus(pName, openedStatus);
-                }
-
-                if (NT_SUCCESS(formatStatus)) {
-                    formatStatus = RtlUnicodeStringCatString(pName, L"]");
-                }
+                formatStatus = RtlUnicodeStringCopy(pName, &pOpenedInfo->Name);
 
             done:
 
@@ -126,6 +59,9 @@ namespace mimo {
                 if (pOpenedInfo) {
                     FltReleaseFileNameInformation(pOpenedInfo);
                 }
+
+                *pNormalizedStatus = normalizedStatus;
+                *pOpenedStatus = openedStatus;
 
                 return formatStatus;
             }

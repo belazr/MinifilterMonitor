@@ -8,6 +8,11 @@
 
 #include "..\..\..\inc\protocol.h"
 
+#include <Windows.h>
+#undef WIN32_NO_STATUS
+#include <ntstatus.h>
+#include <winternl.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -114,6 +119,24 @@ namespace {
     }
 
 
+    std::wstring RenderName(const protocol::RecordData& data) {
+
+        if (!data.fileObject) return L"[no file name]";
+
+        if (data.pagingFile) return L"[name unavailable: paging file]";
+
+        if (data.preOpIrql != PASSIVE_LEVEL) return L"[name unavailable: above passive level]";
+
+        const std::wstring name = text::MarkTruncated(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
+
+        if (data.normalizedNameStatus == STATUS_SUCCESS) return name;
+
+        if (data.openedNameStatus == STATUS_SUCCESS) return std::format(L"{} [opened: normalize 0x{:08X}]", name, static_cast<uint32_t>(data.normalizedNameStatus));
+
+        return std::format(L"[name unavailable: normalize 0x{:08X}, opened 0x{:08X}]", static_cast<uint32_t>(data.normalizedNameStatus), static_cast<uint32_t>(data.openedNameStatus));
+    }
+
+
     constexpr bool IsControlCharacter(wchar_t character) {
         return character < L' ' || (character >= L'\x7F' && character <= L'\x9F');
     }
@@ -211,7 +234,7 @@ namespace mimo {
                     columns[Column::POST_OP_TIME]     = values::RenderOperationTime(data.completionTime);
                     columns[Column::MAJOR]            = names::RenderMajorFunction(data.callbackMajorId);
                     columns[Column::MINOR]            = names::RenderMinorFunction(data.callbackMajorId, data.callbackMinorId);
-                    columns[Column::NAME]             = text::MarkTruncated(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
+                    columns[Column::NAME]             = RenderName(data);
                     columns[Column::STATUS]           = names::RenderStatus(data.status);
                     columns[Column::INFORMATION]      = std::format(L"{:016X}", data.information);
                     columns[Column::DETAILS]          = details::Render(data);

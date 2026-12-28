@@ -830,13 +830,15 @@ namespace mimo {
             uint8_t pagingFile;                                 // 1 if the file object is a paging file
             uint8_t reserved[3u];
             StackFrame stackTrace[STACK_TRACE_FRAME_COUNT];
-            wchar_t name[NAME_WCHAR_COUNT];
+            int32_t normalizedNameStatus;                       // NTSTATUS of the normalized name query, STATUS_UNSUCCESSFUL if the operation's name is not queried
+            int32_t openedNameStatus;                           // NTSTATUS of the opened name query, which runs if the normalized name query fails, STATUS_UNSUCCESSFUL otherwise
+            wchar_t name[NAME_WCHAR_COUNT];                     // normalized name, opened name if only its query succeeds, empty if none does, queried only at passive level for a file object that is no paging file
             wchar_t altitude[ALTITUDE_WCHAR_COUNT];
             wchar_t processName[PROCESS_NAME_WCHAR_COUNT];      // image path of the process named by processId, System for the system process, empty if unknown
             Supplement supplement;
         };
 
-        static_assert(sizeof(RecordData) == 3416u, "protocol::RecordData layout drift");
+        static_assert(sizeof(RecordData) == 3424u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, deviceObject) == 16u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, requestorMode) == 100u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, preOpIrql) == 102u, "protocol::RecordData layout drift");
@@ -844,10 +846,11 @@ namespace mimo {
         static_assert(offsetof(RecordData, transactionSequence) == 108u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, parameters) == 112u, "protocol::RecordData layout drift");
         static_assert(offsetof(RecordData, stackTrace) == 168u, "protocol::RecordData layout drift");
-        static_assert(offsetof(RecordData, name) == 744u, "protocol::RecordData layout drift");
-        static_assert(offsetof(RecordData, altitude) == 1768u, "protocol::RecordData layout drift");
-        static_assert(offsetof(RecordData, processName) == 1800u, "protocol::RecordData layout drift");
-        static_assert(offsetof(RecordData, supplement) == 2312u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, normalizedNameStatus) == 744u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, name) == 752u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, altitude) == 1776u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, processName) == 1808u, "protocol::RecordData layout drift");
+        static_assert(offsetof(RecordData, supplement) == 2320u, "protocol::RecordData layout drift");
 
         struct Record {
             uint32_t sequenceNumber;
@@ -856,7 +859,7 @@ namespace mimo {
             RecordData data;
         };
 
-        static_assert(sizeof(Record) == 3432u, "protocol::Record layout drift");
+        static_assert(sizeof(Record) == 3440u, "protocol::Record layout drift");
         static_assert(offsetof(Record, data) == 16u, "protocol::Record layout drift");
 
         enum class Command : uint32_t {

@@ -380,9 +380,15 @@ namespace mimo {
                 UNICODE_STRING fileName{};
                 RtlInitEmptyUnicodeString(&fileName, pRecordData->name, static_cast<USHORT>(sizeof(pRecordData->name)));
 
-                if (name::FormatFileName(pData, pFltObjects, &fileName) == STATUS_BUFFER_OVERFLOW) {
+                NTSTATUS normalizedStatus = STATUS_UNSUCCESSFUL;
+                NTSTATUS openedStatus = STATUS_UNSUCCESSFUL;
+
+                if (name::FormatFileName(pData, pFltObjects, &fileName, &normalizedStatus, &openedStatus) == STATUS_BUFFER_OVERFLOW) {
                     pRecordData->truncated |= protocol::TRUNCATED_NAME;
                 }
+
+                pRecordData->normalizedNameStatus = static_cast<int32_t>(normalizedStatus);
+                pRecordData->openedNameStatus = static_cast<int32_t>(openedStatus);
 
                 if (pRecordData->pagingFile) return;
 
