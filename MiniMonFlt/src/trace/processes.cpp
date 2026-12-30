@@ -1,7 +1,11 @@
 #include "processes.h"
 
+#include "..\memory.h"
+
 #include <fltKernel.h>
 #include <ntstrsafe.h>
+
+using namespace mimo;
 
 namespace {
 
@@ -35,7 +39,6 @@ namespace {
     NTSTATUS FormatStoredImageName(_In_ ULONGLONG startKey, _Inout_ UNICODE_STRING* pName) {
         NTSTATUS status = STATUS_NOT_FOUND;
         const ProcessEntry* pEntry = nullptr;
-        USHORT size = 0u;
         KIRQL oldIrql{};
 
         KeAcquireSpinLock(&ProcessTableLock, &oldIrql);
@@ -43,10 +46,11 @@ namespace {
 
         if (!pEntry) goto done;
 
-        size = pEntry->nameSize < pName->MaximumLength ? pEntry->nameSize : pName->MaximumLength;
-        RtlCopyMemory(pName->Buffer, pEntry->name, size);
-        pName->Length = size;
-        status = pEntry->truncated || size < pEntry->nameSize ? STATUS_BUFFER_OVERFLOW : STATUS_SUCCESS;
+        status = memory::CopyStringEnd(pName, pEntry->name, pEntry->nameSize);
+
+        if (pEntry->truncated) {
+            status = STATUS_BUFFER_OVERFLOW;
+        }
 
     done:
 
@@ -72,9 +76,12 @@ namespace {
         UNICODE_STRING* pImageName = nullptr;
         NTSTATUS status = SeLocateProcessImageName(pProcess, &pImageName);
 
+        // the name stays empty because SeLocateProcessImageName returns STATUS_NOT_FOUND for a process without an image name
+        if (status == STATUS_NOT_FOUND) return STATUS_SUCCESS;
+
         if (!NT_SUCCESS(status)) return status;
 
-        status = RtlUnicodeStringCopy(pName, pImageName);
+        status = memory::CopyStringEnd(pName, pImageName->Buffer, pImageName->Length);
         ExFreePool(pImageName);
 
         return status;
@@ -90,11 +97,12 @@ namespace {
         KeAcquireSpinLock(&ProcessTableLock, &oldIrql);
 
         ProcessEntry* const pEntry = &ProcessTable[NextEntry];
-        const USHORT size = pName->Length < sizeof(pEntry->name) ? pName->Length : static_cast<USHORT>(sizeof(pEntry->name));
+        UNICODE_STRING entryName{};
+        RtlInitEmptyUnicodeString(&entryName, pEntry->name, static_cast<USHORT>(sizeof(pEntry->name)));
+        const NTSTATUS status = memory::CopyStringEnd(&entryName, pName->Buffer, pName->Length);
         pEntry->startKey = startKey;
-        RtlCopyMemory(pEntry->name, pName->Buffer, size);
-        pEntry->nameSize = size;
-        pEntry->truncated = truncated || size < pName->Length;
+        pEntry->nameSize = entryName.Length;
+        pEntry->truncated = truncated || status == STATUS_BUFFER_OVERFLOW;
         NextEntry = (NextEntry + 1u) % PROCESS_COUNT;
 
         if (StoredCount < PROCESS_COUNT) {
@@ -137,7 +145,7 @@ namespace mimo {
 
                 status = FormatLocatedImageName(pProcess, pName);
 
-                if (!NT_SUCCESS(status) && status != STATUS_BUFFER_OVERFLOW && status != STATUS_NOT_FOUND) return status;
+                if (!NT_SUCCESS(status) && status != STATUS_BUFFER_OVERFLOW) return status;
 
                 InsertEntry(startKey, pName, status == STATUS_BUFFER_OVERFLOW);
 

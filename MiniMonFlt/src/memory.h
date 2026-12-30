@@ -27,6 +27,12 @@ namespace mimo {
             _In_ ULONG size
         );
 
+        NTSTATUS CopyStringEnd(
+            _Inout_ UNICODE_STRING* pDestination,
+            _In_reads_bytes_(sourceSize) const WCHAR* pSource,
+            _In_ ULONG sourceSize
+        );
+
     }
 
 }

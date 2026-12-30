@@ -127,7 +127,7 @@ namespace {
 
         if (data.preOpIrql != PASSIVE_LEVEL) return L"[name unavailable: above passive level]";
 
-        const std::wstring name = text::MarkTruncated(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
+        const std::wstring name = text::MarkTruncatedBeginning(text::Extract(data.name), data.truncated & protocol::TRUNCATED_NAME);
 
         if (data.normalizedNameStatus == STATUS_SUCCESS) return name;
 
@@ -212,7 +212,7 @@ namespace mimo {
                 columns[Column::ALTITUDE]        = text::MarkTruncated(text::Extract(data.altitude), data.truncated & protocol::TRUNCATED_ALTITUDE);
                 columns[Column::PRE_OP_TIME]     = values::RenderOperationTime(data.originatingTime);
                 columns[Column::PROCESS_ID]      = std::format(L"{:X}", data.processId);
-                columns[Column::PROCESS_NAME]    = text::MarkTruncated(text::Extract(data.processName), data.truncated & protocol::TRUNCATED_PROCESS_NAME);
+                columns[Column::PROCESS_NAME]    = text::MarkTruncatedBeginning(text::Extract(data.processName), data.truncated & protocol::TRUNCATED_PROCESS_NAME);
                 columns[Column::THREAD_ID]       = std::format(L"{:X}", data.threadId);
                 columns[Column::DEV_OBJ]         = values::RenderObjectId(data.deviceObject);
                 columns[Column::TRANSACTION]     = values::RenderObjectId(data.transaction);

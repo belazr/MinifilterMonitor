@@ -694,7 +694,7 @@ namespace {
 
         if (!(supplement.captured & protocol::SET_INFO_CAPTURED_TARGET_NAME)) return {};
 
-        return std::format(L"FileName: {}", text::MarkTruncated(text::Extract(supplement.targetName), supplement.captured & protocol::SET_INFO_TRUNCATED_TARGET_NAME));
+        return std::format(L"FileName: {}", text::MarkTruncatedBeginning(text::Extract(supplement.targetName), supplement.captured & protocol::SET_INFO_TRUNCATED_TARGET_NAME));
     }
 
 

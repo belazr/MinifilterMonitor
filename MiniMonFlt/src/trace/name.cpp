@@ -1,7 +1,8 @@
 #include "name.h"
 
+#include "..\memory.h"
+
 #include <fltKernel.h>
-#include <ntstrsafe.h>
 
 namespace mimo {
 
@@ -23,11 +24,11 @@ namespace mimo {
                 NTSTATUS openedStatus = STATUS_UNSUCCESSFUL;
                 NTSTATUS formatStatus = STATUS_UNSUCCESSFUL;
 
+                if (KeGetCurrentIrql() != PASSIVE_LEVEL) goto done;
+
                 if (!pFltObjects->FileObject) goto done;
 
                 if (FsRtlIsPagingFile(pFltObjects->FileObject)) goto done;
-
-                if (KeGetCurrentIrql() != PASSIVE_LEVEL) goto done;
 
                 normalizedStatus = FltGetFileNameInformation(pData, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_ALWAYS_ALLOW_CACHE_LOOKUP, &pNormalizedInfo);
 
@@ -39,7 +40,7 @@ namespace mimo {
 
                 #endif // DBG
 
-                    formatStatus = RtlUnicodeStringCopy(pName, &pNormalizedInfo->Name);
+                    formatStatus = memory::CopyStringEnd(pName, pNormalizedInfo->Name.Buffer, pNormalizedInfo->Name.Length);
 
                     goto done;
                 }
@@ -48,7 +49,7 @@ namespace mimo {
 
                 if (!NT_SUCCESS(openedStatus)) goto done;
 
-                formatStatus = RtlUnicodeStringCopy(pName, &pOpenedInfo->Name);
+                formatStatus = memory::CopyStringEnd(pName, pOpenedInfo->Name.Buffer, pOpenedInfo->Name.Length);
 
             done:
 
@@ -79,12 +80,14 @@ namespace mimo {
                 if (KeGetCurrentIrql() != PASSIVE_LEVEL) return STATUS_UNSUCCESSFUL;
 
                 const void* const pInfoBuffer = pData->Iopb->Parameters.SetFileInformation.InfoBuffer;
+                const ULONG bufferSize = pData->Iopb->Parameters.SetFileInformation.Length;
 
                 if (!pInfoBuffer) return STATUS_INVALID_PARAMETER;
 
                 HANDLE hRootDirectory = nullptr;
-                WCHAR* pFileName = nullptr;
+                const WCHAR* pFileName = nullptr;
                 ULONG fileNameSize = 0u;
+                ULONG fileNameOffset = 0u;
 
                 switch (pData->Iopb->Parameters.SetFileInformation.FileInformationClass) {
 
@@ -94,8 +97,9 @@ namespace mimo {
                     case FileRenameInformationExBypassAccessCheck: {
                         const FILE_RENAME_INFORMATION* const pRenameInfo = static_cast<const FILE_RENAME_INFORMATION*>(pInfoBuffer);
                         hRootDirectory = pRenameInfo->RootDirectory;
-                        pFileName = const_cast<WCHAR*>(pRenameInfo->FileName);
+                        pFileName = pRenameInfo->FileName;
                         fileNameSize = pRenameInfo->FileNameLength;
+                        fileNameOffset = FIELD_OFFSET(FILE_RENAME_INFORMATION, FileName);
 
                         break;
                     }
@@ -106,8 +110,9 @@ namespace mimo {
                     case FileLinkInformationExBypassAccessCheck: {
                         const FILE_LINK_INFORMATION* const pLinkInfo = static_cast<const FILE_LINK_INFORMATION*>(pInfoBuffer);
                         hRootDirectory = pLinkInfo->RootDirectory;
-                        pFileName = const_cast<WCHAR*>(pLinkInfo->FileName);
+                        pFileName = pLinkInfo->FileName;
                         fileNameSize = pLinkInfo->FileNameLength;
+                        fileNameOffset = FIELD_OFFSET(FILE_LINK_INFORMATION, FileName);
 
                         break;
                     }
@@ -118,23 +123,14 @@ namespace mimo {
 
                 }
 
-                // copy source, defaulted to the raw, possibly relative name from the info buffer
-                UNICODE_STRING sourceName{};
-                sourceName.Buffer = pFileName;
-                sourceName.Length = static_cast<USHORT>((fileNameSize < MAXUSHORT ? fileNameSize : MAXUSHORT) & ~1u);
-                sourceName.MaximumLength = sourceName.Length;
+                if (bufferSize < fileNameOffset || bufferSize - fileNameOffset < fileNameSize) return STATUS_INVALID_PARAMETER;
 
                 FLT_FILE_NAME_INFORMATION* pTargetInfo = nullptr;
 
-                if (FLT_IS_IRP_OPERATION(pData) && NT_SUCCESS(FltGetDestinationFileNameInformation(pFltObjects->Instance, pFltObjects->FileObject, hRootDirectory, pFileName, fileNameSize, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_DEFAULT, &pTargetInfo))) {
-                    sourceName = pTargetInfo->Name;
-                }
+                if (!NT_SUCCESS(FltGetDestinationFileNameInformation(pFltObjects->Instance, pFltObjects->FileObject, hRootDirectory, const_cast<WCHAR*>(pFileName), fileNameSize, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_DEFAULT, &pTargetInfo))) return memory::CopyStringEnd(pName, pFileName, fileNameSize);
 
-                const NTSTATUS status = RtlUnicodeStringCopy(pName, &sourceName);
-
-                if (pTargetInfo) {
-                    FltReleaseFileNameInformation(pTargetInfo);
-                }
+                const NTSTATUS status = memory::CopyStringEnd(pName, pTargetInfo->Name.Buffer, pTargetInfo->Name.Length);
+                FltReleaseFileNameInformation(pTargetInfo);
 
                 return status;
             }

@@ -38,13 +38,27 @@ namespace mimo {
         }
 
 
+        inline constexpr std::wstring_view TRUNCATION_MARK = L"...";
+
         constexpr std::wstring MarkTruncated(std::wstring_view value, bool truncated) {
-            constexpr std::wstring_view TRUNCATION_MARK = L"...";
             std::wstring result{ value };
 
             if (truncated) {
                 result += TRUNCATION_MARK;
             }
+
+            return result;
+        }
+
+
+        constexpr std::wstring MarkTruncatedBeginning(std::wstring_view value, bool truncated) {
+            std::wstring result;
+
+            if (truncated) {
+                result += TRUNCATION_MARK;
+            }
+
+            result += value;
 
             return result;
         }

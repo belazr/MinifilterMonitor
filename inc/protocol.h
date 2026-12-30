@@ -498,7 +498,7 @@ namespace mimo {
             uint32_t captured;
             uint32_t capturedSize;
             uint8_t payload[SET_INFO_PAYLOAD_SIZE];
-            wchar_t targetName[SET_INFO_TARGET_NAME_WCHAR_COUNT];
+            wchar_t targetName[SET_INFO_TARGET_NAME_WCHAR_COUNT];    // cut at its beginning if SET_INFO_TRUNCATED_TARGET_NAME is set
         };
 
         static_assert(offsetof(SetInfoSupplement, payload) == 8u, "protocol::SetInfoSupplement layout drift");
@@ -832,9 +832,9 @@ namespace mimo {
             StackFrame stackTrace[STACK_TRACE_FRAME_COUNT];
             int32_t normalizedNameStatus;                       // NTSTATUS of the normalized name query, STATUS_UNSUCCESSFUL if the operation's name is not queried
             int32_t openedNameStatus;                           // NTSTATUS of the opened name query, which runs if the normalized name query fails, STATUS_UNSUCCESSFUL otherwise
-            wchar_t name[NAME_WCHAR_COUNT];                     // normalized name, opened name if only its query succeeds, empty if none does, queried only at passive level for a file object that is no paging file
+            wchar_t name[NAME_WCHAR_COUNT];                     // normalized name, opened name if only its query succeeds, empty if none does, queried only at passive level for a file object that is no paging file, cut at its beginning if TRUNCATED_NAME is set
             wchar_t altitude[ALTITUDE_WCHAR_COUNT];
-            wchar_t processName[PROCESS_NAME_WCHAR_COUNT];      // image path of the process named by processId, System for the system process, empty if unknown
+            wchar_t processName[PROCESS_NAME_WCHAR_COUNT];      // image path of the process named by processId, cut at its beginning if TRUNCATED_PROCESS_NAME is set, System for the system process, empty if unknown
             Supplement supplement;
         };
 

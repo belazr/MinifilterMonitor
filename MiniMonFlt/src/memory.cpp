@@ -112,6 +112,20 @@ namespace mimo {
             return true;
         }
 
+
+        _Use_decl_annotations_
+        NTSTATUS CopyStringEnd(
+            UNICODE_STRING* pDestination,
+            const WCHAR* pSource,
+            ULONG sourceSize
+        ) {
+            const USHORT size = sourceSize < pDestination->MaximumLength ? static_cast<USHORT>(sourceSize) : pDestination->MaximumLength;
+            RtlCopyMemory(pDestination->Buffer, pSource + (sourceSize - size) / sizeof(WCHAR), size);
+            pDestination->Length = size;
+
+            return size < sourceSize ? STATUS_BUFFER_OVERFLOW : STATUS_SUCCESS;
+        }
+
     }
 
 }
