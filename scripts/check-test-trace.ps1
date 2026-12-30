@@ -44,8 +44,8 @@ $operationChecks = [ordered]@{
         'create-impersonating' = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', Impersonating: ' + $value + ', OpenResult: Created' }
         # the record has a tag and no OpenResult because NTFS completes this create at the mount point before a file is opened
         'create-reparse'       = @{ Status = 'STATUS_REPARSE';               Details = $access + ', Disposition: Open, Options: Directory, Attributes: N, ' + $share + ', AllocationSize: n/a'; ReparseTag = 'MOUNT_POINT' }
-        # Name is given because the record does not end in the operation name
-        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created'; Name = '(?=.{512}' + $cut + '$)' + $directory + 'create-long-name\\' + $any + $cut }
+        # Name is given because the record holds the last 512 characters, which are the two components below the directory of the operation
+        'create-long-name'     = @{ Status = 'STATUS_SUCCESS';               Details = $created + ', OpenResult: Created'; Name = $cut + '(\\x{255}){2}' }
     }
     'IRP_MJ_READ' = [ordered]@{
         'read'             = @{ Status = 'STATUS_SUCCESS';     Minor = 'IRP_MN_NORMAL'; Details = 'Offset: 0, Length: 16, ' + $any + 'Data: (4D){16}' }
@@ -278,7 +278,7 @@ $absenceChecks = [ordered]@{
     'no bare Descriptor label'                                       = @{ Details = $any + 'Descriptor: (, ' + $any + ')?' }
     'no bare Prefetch label'                                         = @{ Details = $any + 'Prefetch: (, ' + $any + ')?' }
     'no change notify entry with an empty name'                      = @{ Minor = 'IRP_MN_NOTIFY_CHANGE_DIRECTORY(_EX)?'; Details = $any + 'Action: ' + $value + ', FileName: (, ' + $any + ')?' }
-    'no name truncation mark on a name below the limit'              = @{ Name = '(?!.{512}' + $cut + '$)' + $any + $cut }
+    'no name truncation mark on a name below the limit'              = @{ Name = '(?!' + $cut + '.{512}( \[opened: normalize 0x[0-9A-F]{8}\])?$)' + $cut + $any }
     'no successful user-mode read at passive level without its data' = @{ Major = 'IRP_MJ_READ'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; PostOpIrql = 'Passive'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
     'no successful user-mode write without its data'                 = @{ Major = 'IRP_MJ_WRITE'; RequestorMode = 'User'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*' + $any }
     'no successful paging write without its data'                    = @{ Major = 'IRP_MJ_WRITE'; Status = 'STATUS_SUCCESS'; Details = '(?!' + $any + 'Data: )' + $any + 'Length: [1-9]\d*, ' + $any + 'Paging I/O' + $any }
