@@ -1,6 +1,6 @@
 #include "info.h"
 
-#include "..\buffer.h"
+#include "..\buffers.h"
 #include "..\report.h"
 #include "..\target.h"
 
@@ -213,7 +213,7 @@ namespace {
                 FILE_BASIC_INFO basic{};
                 basic.FileAttributes = static_cast<DWORD>(value);
 
-                return test::MakeBuffer(basic);
+                return test::buffers::MakeValue(basic);
             }
 
             case kernel::FileRenameInformation:
@@ -227,35 +227,35 @@ namespace {
                 FILE_DISPOSITION_INFO disposition{};
                 disposition.DeleteFile = static_cast<BOOLEAN>(value);
 
-                return test::MakeBuffer(disposition);
+                return test::buffers::MakeValue(disposition);
             }
 
             case kernel::FilePositionInformation: {
                 FILE_POSITION_INFORMATION position{};
                 position.CurrentByteOffset.QuadPart = static_cast<LONGLONG>(value);
 
-                return test::MakeBuffer(position);
+                return test::buffers::MakeValue(position);
             }
 
             case kernel::FileAllocationInformation: {
                 FILE_ALLOCATION_INFO allocation{};
                 allocation.AllocationSize.QuadPart = static_cast<LONGLONG>(value);
 
-                return test::MakeBuffer(allocation);
+                return test::buffers::MakeValue(allocation);
             }
 
             case kernel::FileEndOfFileInformation: {
                 FILE_END_OF_FILE_INFO endOfFile{};
                 endOfFile.EndOfFile.QuadPart = static_cast<LONGLONG>(value);
 
-                return test::MakeBuffer(endOfFile);
+                return test::buffers::MakeValue(endOfFile);
             }
 
             case kernel::FileValidDataLengthInformation: {
                 FILE_VALID_DATA_LENGTH_INFORMATION validDataLength{};
                 validDataLength.ValidDataLength.QuadPart = static_cast<LONGLONG>(value);
 
-                return test::MakeBuffer(validDataLength);
+                return test::buffers::MakeValue(validDataLength);
             }
 
             case kernel::FileShortNameInformation:
@@ -266,35 +266,35 @@ namespace {
                 FILE_DISPOSITION_INFO_EX dispositionEx{};
                 dispositionEx.Flags = static_cast<DWORD>(value);
 
-                return test::MakeBuffer(dispositionEx);
+                return test::buffers::MakeValue(dispositionEx);
             }
 
             case kernel::FileDesiredStorageClassInformation: {
                 FILE_DESIRED_STORAGE_CLASS_INFORMATION desiredStorageClass{};
                 desiredStorageClass.Class = static_cast<FILE_STORAGE_TIER_CLASS>(value);
 
-                return test::MakeBuffer(desiredStorageClass);
+                return test::buffers::MakeValue(desiredStorageClass);
             }
 
             case kernel::FileCaseSensitiveInformation: {
                 FILE_CASE_SENSITIVE_INFO caseSensitive{};
                 caseSensitive.Flags = static_cast<ULONG>(value);
 
-                return test::MakeBuffer(caseSensitive);
+                return test::buffers::MakeValue(caseSensitive);
             }
 
             case kernel::FileStorageReserveIdInformation: {
                 FILE_STORAGE_RESERVE_ID_INFORMATION storageReserveId{};
                 storageReserveId.StorageReserveId = static_cast<STORAGE_RESERVE_ID>(value);
 
-                return test::MakeBuffer(storageReserveId);
+                return test::buffers::MakeValue(storageReserveId);
             }
 
             case kernel::FileKnownFolderInformation: {
                 FILE_KNOWN_FOLDER_INFORMATION knownFolder{};
                 knownFolder.Type = static_cast<ULONG>(value);
 
-                return test::MakeBuffer(knownFolder);
+                return test::buffers::MakeValue(knownFolder);
             }
 
         }

@@ -1,6 +1,6 @@
 #include "deviceio.h"
 
-#include "..\buffer.h"
+#include "..\buffers.h"
 #include "..\report.h"
 
 #include "..\..\error.h"
@@ -98,7 +98,7 @@ namespace {
                 query.PropertyId = StorageDeviceProperty;
                 query.QueryType = PropertyStandardQuery;
 
-                return test::MakeBuffer(query);
+                return test::buffers::MakeValue(query);
             }
 
         }

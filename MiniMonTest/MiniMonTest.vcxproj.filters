@@ -66,6 +66,9 @@
     <ClCompile Include="src\test\operations\volume.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\test\buffers.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\test\report.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -134,7 +137,7 @@
     <ClInclude Include="src\test\operations\volume.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\test\buffer.h">
+    <ClInclude Include="src\test\buffers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\test\report.h">

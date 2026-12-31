@@ -1,5 +1,6 @@
 #include "create.h"
 
+#include "..\buffers.h"
 #include "..\report.h"
 #include "..\target.h"
 
@@ -139,7 +140,8 @@ namespace {
                 continue;
             }
 
-            const NTSTATUS mountPointStatus = target.SetMountPoint();
+            const std::vector<std::byte> mountPoint = test::buffers::MakeMountPoint();
+            const NTSTATUS mountPointStatus = target.SetReparsePoint(mountPoint);
 
             if (!NT_SUCCESS(mountPointStatus)) {
                 std::cerr << "Failed to set the target directory mount point\n";

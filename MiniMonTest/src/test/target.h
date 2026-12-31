@@ -5,6 +5,8 @@
 #include <Windows.h>
 #include <winternl.h>
 
+#include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -26,7 +28,7 @@ namespace mimo {
                 bool directory = false
             );
 
-            NTSTATUS SetMountPoint() const;
+            NTSTATUS SetReparsePoint(std::span<const std::byte> reparseData) const;
 
             HANDLE Get() const;
 

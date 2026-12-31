@@ -1,6 +1,6 @@
 #include "filesystem.h"
 
-#include "..\buffer.h"
+#include "..\buffers.h"
 #include "..\report.h"
 #include "..\target.h"
 
@@ -14,7 +14,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <iostream>
 #include <optional>
 #include <span>
@@ -129,47 +128,6 @@ namespace {
     }
 
 
-    struct REPARSE_DATA_BUFFER {
-        ULONG ReparseTag;
-        USHORT ReparseDataLength;
-        USHORT Reserved;
-
-        struct {
-            USHORT SubstituteNameOffset;
-            USHORT SubstituteNameLength;
-            USHORT PrintNameOffset;
-            USHORT PrintNameLength;
-            WCHAR PathBuffer[1u];
-        } MountPointReparseBuffer;
-    };
-
-    static_assert(offsetof(REPARSE_DATA_BUFFER, MountPointReparseBuffer.PathBuffer) == 16u, "REPARSE_DATA_BUFFER layout drift");
-
-    std::vector<std::byte> MakeMountPointBuffer() {
-        constexpr std::wstring_view SUBSTITUTE_NAME = L"\\??\\C:\\MiniMonTest.missing";
-        constexpr std::wstring_view PRINT_NAME = L"C:\\MiniMonTest.missing";
-        constexpr size_t DATA_OFFSET = offsetof(REPARSE_DATA_BUFFER, MountPointReparseBuffer);
-        constexpr size_t NAME_OFFSET = offsetof(REPARSE_DATA_BUFFER, MountPointReparseBuffer.PathBuffer);
-        constexpr size_t SUBSTITUTE_NAME_SIZE = SUBSTITUTE_NAME.size() * sizeof(wchar_t);
-        constexpr size_t PRINT_NAME_OFFSET = SUBSTITUTE_NAME_SIZE + sizeof(wchar_t);
-        constexpr size_t PRINT_NAME_SIZE = PRINT_NAME.size() * sizeof(wchar_t);
-        constexpr size_t NAMES_SIZE = PRINT_NAME_OFFSET + PRINT_NAME_SIZE + sizeof(wchar_t);
-        REPARSE_DATA_BUFFER header{};
-        header.ReparseTag = IO_REPARSE_TAG_MOUNT_POINT;
-        header.ReparseDataLength = static_cast<USHORT>(NAME_OFFSET - DATA_OFFSET + NAMES_SIZE);
-        header.MountPointReparseBuffer.SubstituteNameLength = static_cast<USHORT>(SUBSTITUTE_NAME_SIZE);
-        header.MountPointReparseBuffer.PrintNameOffset = static_cast<USHORT>(PRINT_NAME_OFFSET);
-        header.MountPointReparseBuffer.PrintNameLength = static_cast<USHORT>(PRINT_NAME_SIZE);
-
-        std::vector<std::byte> buffer(NAME_OFFSET + NAMES_SIZE);
-        std::memcpy(buffer.data(), &header, NAME_OFFSET);
-        std::memcpy(buffer.data() + NAME_OFFSET, SUBSTITUTE_NAME.data(), SUBSTITUTE_NAME_SIZE);
-        std::memcpy(buffer.data() + NAME_OFFSET + PRINT_NAME_OFFSET, PRINT_NAME.data(), PRINT_NAME_SIZE);
-
-        return buffer;
-    }
-
-
     NTSTATUS PrepareTarget(const test::Target& target, uint32_t fsControlCode) {
 
         switch (fsControlCode) {
@@ -185,7 +143,7 @@ namespace {
 
             case FSCTL_GET_REPARSE_POINT:
             case FSCTL_DELETE_REPARSE_POINT: {
-                const std::vector<std::byte> mountPoint = MakeMountPointBuffer();
+                const std::vector<std::byte> mountPoint = test::buffers::MakeMountPoint();
 
                 return Control(target, FSCTL_SET_REPARSE_POINT, mountPoint, 0u);
             }
@@ -193,18 +151,6 @@ namespace {
         }
 
         return STATUS_SUCCESS;
-    }
-
-
-    std::vector<std::byte> MakeMountPointTagBuffer() {
-        constexpr size_t DATA_OFFSET = offsetof(REPARSE_DATA_BUFFER, MountPointReparseBuffer);
-        REPARSE_DATA_BUFFER header{};
-        header.ReparseTag = IO_REPARSE_TAG_MOUNT_POINT;
-
-        std::vector<std::byte> buffer(DATA_OFFSET);
-        std::memcpy(buffer.data(), &header, DATA_OFFSET);
-
-        return buffer;
     }
 
 
@@ -224,22 +170,22 @@ namespace {
             case FSCTL_SET_COMPRESSION: {
                 constexpr USHORT COMPRESSION_FORMAT = COMPRESSION_FORMAT_DEFAULT;
 
-                return test::MakeBuffer(COMPRESSION_FORMAT);
+                return test::buffers::MakeValue(COMPRESSION_FORMAT);
             }
 
             case FSCTL_SET_REPARSE_POINT:
 
-                return MakeMountPointBuffer();
+                return test::buffers::MakeMountPoint();
 
             case FSCTL_DELETE_REPARSE_POINT:
 
-                return MakeMountPointTagBuffer();
+                return test::buffers::MakeMountPointTag();
 
             case FSCTL_SET_SPARSE: {
                 FILE_SET_SPARSE_BUFFER sparse{};
                 sparse.SetSparse = TRUE;
 
-                return test::MakeBuffer(sparse);
+                return test::buffers::MakeValue(sparse);
             }
 
             case FSCTL_SET_ZERO_DATA: {
@@ -247,7 +193,7 @@ namespace {
                 FILE_ZERO_DATA_INFORMATION zeroData{};
                 zeroData.BeyondFinalZero.QuadPart = BEYOND_FINAL_ZERO;
 
-                return test::MakeBuffer(zeroData);
+                return test::buffers::MakeValue(zeroData);
             }
 
             case FSCTL_QUERY_ALLOCATED_RANGES: {
@@ -255,7 +201,7 @@ namespace {
                 FILE_ALLOCATED_RANGE_BUFFER allocatedRange{};
                 allocatedRange.Length.QuadPart = RANGE_SIZE;
 
-                return test::MakeBuffer(allocatedRange);
+                return test::buffers::MakeValue(allocatedRange);
             }
 
             case FSCTL_READ_FILE_USN_DATA: {
@@ -265,7 +211,7 @@ namespace {
                 readFileUsnData.MinMajorVersion = MAJOR_VERSION;
                 readFileUsnData.MaxMajorVersion = MAJOR_VERSION;
 
-                return test::MakeBuffer(readFileUsnData);
+                return test::buffers::MakeValue(readFileUsnData);
             }
 
             case FSCTL_FILE_PREFETCH: {
@@ -276,7 +222,7 @@ namespace {
                 prefetch.Count = FILE_ID_COUNT;
                 prefetch.Prefetch[0u] = FILE_ID;
 
-                return test::MakeBuffer(prefetch);
+                return test::buffers::MakeValue(prefetch);
             }
 
             case FSCTL_QUERY_PERSISTENT_VOLUME_STATE: {
@@ -285,7 +231,7 @@ namespace {
                 persistentVolumeState.FlagMask = PERSISTENT_VOLUME_STATE_SHORT_NAME_CREATION_DISABLED;
                 persistentVolumeState.Version = VERSION;
 
-                return test::MakeBuffer(persistentVolumeState);
+                return test::buffers::MakeValue(persistentVolumeState);
             }
 
             case UNKNOWN_IN_DIRECT_CODE: {
